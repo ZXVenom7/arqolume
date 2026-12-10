@@ -112,7 +112,28 @@
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.2 }) : null;
   function watchLines(h) { if (!lineIo || reduceMotion.matches) return; h.classList.add('ln-wait'); lineIo.observe(h); }
   window.ArqLines = { watch: watchLines };
-  $$('.section-head .h2, .pv-head .h2, .statement-title').forEach(function (h) { h.classList.remove('reveal'); h.classList.add('is-in'); watchLines(h); });
+  $$('.section-head .h2, .pv-head .h2').forEach(function (h) { h.classList.remove('reveal'); h.classList.add('is-in'); watchLines(h); });
+
+  /* Brand statement headline: complete by default (see site.css). The entrance is an extra: it plays once, the
+     first time the heading scrolls into view, and only if it was not already on screen when the page started
+     (a refresh part-way down, a restored scroll position, back navigation). Nothing here ever hides the text,
+     and the animation ends on the default state, so an interrupted or skipped entrance still leaves it complete. */
+  (function () {
+    var st = doc.getElementById('statement-title');
+    if (!st || !('IntersectionObserver' in window) || reduceMotion.matches) return;
+    var r = st.getBoundingClientRect(), vh = window.innerHeight || doc.documentElement.clientHeight;
+    if (r.top < vh && r.bottom > 0) return;                    // already in view: show it as it is
+    if (r.bottom <= 0) return;                                 // already scrolled past: never animate on the way back
+    var stIo = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      stIo.disconnect();
+      if (reduceMotion.matches) return;
+      st.classList.add('st-go');
+      setTimeout(function () { st.classList.remove('st-go'); }, 400 + 4 * 45 + 200);
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+    stIo.observe(st);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { stIo.disconnect(); st.classList.remove('st-go'); } });
+  })();
 
   /* Reveal on scroll (content is visible without JS) -------------------------------- */
   var reveals = $$('.reveal');
@@ -289,6 +310,90 @@
   if (desktopQ.addEventListener) desktopQ.addEventListener('change', normaliseServices);
   normaliseServices();
 
+  /* Service 05: Exploded / Assembled optical study -----------------------------------
+     The view on screen stays until the requested one has been fetched and decoded; only then do the two
+     cross-fade. Every request carries a number, and only the latest one may change the picture, so rapid taps
+     settle on the last choice. If a view cannot be loaded, the working one stays and stays marked as selected. */
+  (function () {
+    var box = $('[data-optic]'), sw = $('[data-optic-switch]');
+    if (!box || !sw) return;
+    var imgs = {}, btns = {}, status = $('[role="status"]', sw), order = [];
+    $$('img', box).forEach(function (im) { imgs[im.getAttribute('data-view')] = im; });
+    $$('button', sw).forEach(function (b) { btns[b.getAttribute('data-view')] = b; order.push(b); });
+    var BASE = 'assets/img/services/optic-';
+    function pick() {            // one file per view, sized for the frame on this screen
+      var frame = $('.service-panel:not([hidden]) .service-visual'), list = $('.services-list');
+      var w = (frame && frame.clientWidth) || (list && list.clientWidth) || window.innerWidth || 640;
+      w *= Math.min(window.devicePixelRatio || 1, 2);
+      return w <= 700 ? 640 : w <= 1040 ? 960 : 1440;
+    }
+    var size = pick(), cache = {};
+    function url(v) { return BASE + v + '-' + size + '.webp'; }
+    function load(v) {           // fetched and decoded once; a failure is forgotten so a later tap can try again
+      if (cache[v]) return cache[v];
+      var p = new Promise(function (res, rej) {
+        var im = new Image();
+        im.onload = function () { var d = im.decode ? im.decode() : null; if (d && d.then) d.then(function () { res(url(v)); }, function () { res(url(v)); }); else res(url(v)); };
+        im.onerror = function () { rej(new Error('image')); };
+        im.src = url(v);
+      });
+      cache[v] = p; p.catch(function () { if (cache[v] === p) delete cache[v]; });
+      return p;
+    }
+    // The default view uses the same file the loader fetches, so it is downloaded once.
+    imgs.exploded.removeAttribute('srcset'); imgs.exploded.removeAttribute('sizes'); imgs.exploded.setAttribute('src', url('exploded'));
+
+    var shown = 'exploded', want = 'exploded', seq = 0, outTimer = 0;
+    function mark() {
+      Object.keys(btns).forEach(function (v) {
+        btns[v].setAttribute('aria-pressed', v === shown ? 'true' : 'false');
+        if (v === want && want !== shown) btns[v].setAttribute('aria-busy', 'true'); else btns[v].removeAttribute('aria-busy');
+      });
+    }
+    function flip(v) {
+      var inn = imgs[v], out = imgs[shown];
+      clearTimeout(outTimer);
+      out.classList.remove('is-on'); out.classList.add('is-out'); out.setAttribute('aria-hidden', 'true');
+      inn.classList.remove('is-out'); inn.classList.add('is-on'); inn.removeAttribute('aria-hidden');
+      shown = v; mark();
+      outTimer = setTimeout(function () { out.classList.remove('is-out'); }, 260);
+    }
+    function choose(v) {
+      if (!imgs[v]) return;
+      want = v; var mine = ++seq; mark();
+      if (status) status.textContent = '';
+      if (v === shown) return;
+      load(v).then(function (src) {
+        var el = imgs[v];
+        if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+        var d = el.decode ? el.decode() : null;
+        return d && d.then ? d.then(null, function () {}) : null;      // already in the cache: decode failing here is not a load failure
+      }).then(function () {
+        if (mine !== seq) return;
+        flip(v);
+      }, function () {
+        if (mine !== seq) return;
+        want = shown; mark();
+        if (status) status.textContent = btns[v].textContent + ' view could not be loaded. Showing the ' + btns[shown].textContent + ' view.';
+      });
+    }
+    order.forEach(function (b, i) {
+      b.addEventListener('click', function () { choose(b.getAttribute('data-view')); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault(); order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length].focus();
+      });
+    });
+    // Default view first, as the services section nears the screen; the other view after it.
+    function warm() { var next = function () { load('assembled').catch(function () {}); }; load('exploded').then(next, next); }
+    var sec = doc.getElementById('services');
+    if (sec && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); warm(); } }, { rootMargin: '700px 0px' });
+      io.observe(sec);
+    } else warm();
+    window.ArqOptic = { state: function () { return { shown: shown, want: want, size: size }; } };
+  })();
+
   /* Pause decorative loops (CSS loops, the hero light sweep, the device tilt) ------------ */
   var motionListeners = [];
   window.ArqMotion = {
@@ -329,9 +434,9 @@
   if (socialList) {
     var names = { instagram: 'Instagram', linkedin: 'LinkedIn', behance: 'Behance', fiverr: 'Fiverr' };
     Object.keys(names).forEach(function (k) {
-      if (!validUrl(social[k])) return;
+      if (!validUrl(social[k]) || $('[data-social="' + k + '"]', socialList)) return;   // already in the page's own markup
       var li = doc.createElement('li'), a = doc.createElement('a');
-      a.href = social[k]; a.textContent = names[k]; a.rel = 'noopener'; a.target = '_blank';
+      a.href = social[k]; a.textContent = names[k]; a.rel = 'noopener noreferrer'; a.target = '_blank';
       a.setAttribute('aria-label', names[k] + ' (opens in a new tab)');
       li.appendChild(a); socialList.appendChild(li);
     });

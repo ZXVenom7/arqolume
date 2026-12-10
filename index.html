@@ -236,7 +236,7 @@
     <!-- BRAND STATEMENT ============================================================= -->
     <section class="statement" id="intro" aria-labelledby="statement-title">
       <div class="wrap statement-grid">
-        <h2 class="display statement-title reveal" id="statement-title">Crafting digital experiences <em>beyond</em> ordinary.</h2>
+        <h2 class="display statement-title" id="statement-title"><span class="st-line" style="--i:0">Crafting</span> <span class="st-line" style="--i:1">digital</span> <span class="st-line" style="--i:2">experiences</span> <span class="st-line" style="--i:3"><em>beyond</em></span> <span class="st-line" style="--i:4">ordinary.</span></h2>
         <div class="statement-copy reveal">
           <p class="lead">ARQOLUME is an independent studio for startups, entrepreneurs, local businesses and established brands. We design and build the website, connect the AI that does the busy work, and produce the visuals that make people stop.</p>
           <a class="arrow-link" href="#services">See what we do <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
@@ -360,13 +360,16 @@
             </button></h3>
             <div class="service-panel" id="svc-3d" role="region" aria-labelledby="svc-3d-btn" hidden>
               <div class="service-visual">
-                <div class="sv-study">
-                  <img src="assets/img/services/light-study-1.webp" width="640" height="640" alt="Material study: the ARQOLUME emblem in brushed metal under low side light" loading="lazy" decoding="async">
-                  <img src="assets/img/services/light-study-2.webp" width="640" height="640" alt="" loading="lazy" decoding="async">
-                  <img src="assets/img/services/light-study-3.webp" width="640" height="640" alt="" loading="lazy" decoding="async">
-                  <div class="study-legend" aria-hidden="true"><span>Material study</span><span>Brushed aluminium · satin violet</span></div>
+                <div class="sv-optic" data-optic>
+                  <img class="is-on" data-view="exploded" src="assets/img/services/optic-exploded-960.webp" srcset="assets/img/services/optic-exploded-640.webp 640w, assets/img/services/optic-exploded-960.webp 960w, assets/img/services/optic-exploded-1440.webp 1440w" sizes="(min-width: 1024px) 50vw, 92vw" width="1440" height="1080" alt="Exploded view of a camera lens: a knurled silver barrel, three glass elements and an iris diaphragm, separated along one axis" loading="lazy" decoding="async">
+                  <img data-view="assembled" width="1440" height="1080" alt="Assembled view of the same lens: a brushed-silver barrel with violet-coated glass" decoding="async" aria-hidden="true">
                 </div>
-                <span class="note">Rendered in our real-time emblem scene</span>
+                <span class="note">Optical assembly study</span>
+              </div>
+              <div class="optic-switch" role="group" aria-label="Lens view" data-optic-switch>
+                <button type="button" data-view="exploded" aria-pressed="true">Exploded</button>
+                <button type="button" data-view="assembled" aria-pressed="false">Assembled</button>
+                <span class="visually-hidden" role="status"></span>
               </div>
               <div class="service-detail">
                 <p>Real-time 3D, product visualisation and motion that give a website depth — engineered to load quickly and fall back gracefully on every device.</p>
@@ -488,6 +491,7 @@
               <li>You get a clear scope and estimate before any work starts.</li>
             </ol>
             <p data-contact-email class="muted">Prefer email? <a class="text-link" href="mailto:hello@arqolume.com" data-show-address>hello@arqolume.com</a></p>
+            <p class="muted contact-social">Follow our work: <a class="social-link" data-social="instagram" href="https://www.instagram.com/arqolume/" target="_blank" rel="noopener noreferrer" aria-label="ARQOLUME on Instagram, @arqolume (opens in a new tab)"><svg class="social-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="4.6"/><circle cx="12" cy="12" r="3.9"/><circle cx="17.1" cy="6.9" r="0.6" fill="currentColor"/></svg><span>@arqolume</span></a></p>
           </div>
 
           <form class="form" id="enquiry-form" name="arqolume-enquiries" method="POST" data-netlify="true" netlify-honeypot="website" novalidate aria-describedby="form-intro">
@@ -589,7 +593,7 @@
             <li><a href="#enquiry">Project enquiry form</a></li>
             <li data-contact-email><a href="mailto:hello@arqolume.com" data-show-address>hello@arqolume.com</a></li>
           </ul>
-          <div data-social-col hidden><h2 style="margin-top:1.5rem">Follow</h2><ul data-social-list></ul></div>
+          <div data-social-col><h2 style="margin-top:1.5rem">Follow</h2><ul data-social-list><li><a class="social-link" data-social="instagram" href="https://www.instagram.com/arqolume/" target="_blank" rel="noopener noreferrer" aria-label="ARQOLUME on Instagram, @arqolume (opens in a new tab)"><svg class="social-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="4.6"/><circle cx="12" cy="12" r="3.9"/><circle cx="17.1" cy="6.9" r="0.6" fill="currentColor"/></svg><span>Instagram</span></a></li></ul></div>
         </div>
       </div>
       <div class="footer-bottom">

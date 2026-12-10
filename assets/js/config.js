@@ -20,7 +20,7 @@ window.ARQ_CONFIG = {
 
   /* Social profiles. Only links with a full https:// address are shown. */
   social: {
-    instagram: '',
+    instagram: 'https://www.instagram.com/arqolume/',
     linkedin: '',
     behance: '',
     fiverr: ''

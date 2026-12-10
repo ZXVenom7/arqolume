@@ -297,6 +297,20 @@ html.motion-paused .principle.is-lit::after { animation: none; }
 .statement-grid { display: grid; gap: var(--s-6); }
 .statement-title { font-size: clamp(2.6rem, 0.8rem + 7.4vw, 9.5rem); line-height: 0.86; }
 .statement-title em { font-style: normal; color: transparent; -webkit-text-stroke: 1px var(--c-muted); }
+/* The finished headline is the default state: nothing here hides it, with or without JavaScript.
+   Desktop: five fixed lines. Each line carries its own fifth of the metal gradient, so the fill never depends on
+   the parent painting through a moving child (a gradient clipped to text does not paint through a child that is
+   being animated, which is what used to leave the headline blank). */
+@media (min-width: 1024px) {
+  .statement-title { background: none; }
+  .statement-title .st-line { display: block; background: var(--metal); background-size: 100% 500%; background-position: 0 calc(var(--i, 0) * 25%); -webkit-background-clip: text; background-clip: text; }
+  .statement-title.st-go .st-line { animation: st-rise 400ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+}
+/* Narrower screens: the words wrap naturally and the heading keeps one gradient, so it rises as one piece. */
+@media (max-width: 1023.98px) { .statement-title.st-go { animation: st-rise 400ms var(--ease-out) both; } }
+@keyframes st-rise { from { opacity: .55; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (forced-colors: active) { .statement-title .st-line { background: none; } }
+@media (prefers-reduced-motion: reduce) { .statement-title.st-go, .statement-title.st-go .st-line { animation: none; } }
 .statement-copy { display: grid; gap: var(--s-5); align-content: end; max-width: 30rem; }
 @media (min-width: 1024px) { .statement-grid { grid-template-columns: 8fr 4fr; align-items: end; } }
 
@@ -410,12 +424,20 @@ html.motion-paused *, html.motion-paused *::before, html.motion-paused *::after 
 @keyframes card-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-1deg) translateY(-4%); } }
 
 /* Service visual 05 — light study */
-.sv-study { position: absolute; inset: 0; background: #09090e; }
-.sv-study img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: study-fade 12s linear infinite; }
-/* Starts just past its fade-in, so the first study is already visible when this preview is swiped in. */
-.sv-study img:nth-child(1) { animation-delay: -0.9s; } .sv-study img:nth-child(2) { animation-delay: 3.1s; } .sv-study img:nth-child(3) { animation-delay: 7.1s; }
-.sv-study .study-legend { position: absolute; right: 12px; top: 12px; display: grid; gap: 4px; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--c-faint); text-align: right; }
-@keyframes study-fade { 0% { opacity: 0; } 6%, 33% { opacity: 1; } 40%, 100% { opacity: 0; } }
+/* Service 05: optical product study. Two 4:3 renders stacked in the 4:3 frame, shown whole (no crop, no zoom).
+   The incoming view fades in over the outgoing one, which stays fully opaque underneath until the fade is over,
+   so the frame is never empty. */
+.sv-optic { position: absolute; inset: 0; background: #0a0713; }
+.sv-optic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 200ms linear; }
+.sv-optic img.is-on { opacity: 1; z-index: 2; }
+.sv-optic img.is-out { opacity: 1; z-index: 1; transition: none; }
+.optic-switch { justify-self: start; display: inline-flex; gap: 2px; padding: 3px; margin-top: calc(var(--s-3) - var(--s-6)); border: 1px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-surface); }
+.optic-switch button { min-height: 38px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--c-muted); font: 500 0.82rem var(--f-body); letter-spacing: 0.03em; cursor: pointer; transition: background-color var(--d-fast), color var(--d-fast); }
+.optic-switch button[aria-pressed="true"] { background: rgba(121, 92, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(121, 92, 255, 0.55); color: #fff; }
+.optic-switch button[aria-busy="true"] { color: var(--c-violet-ink); cursor: progress; }
+@media (hover: hover) and (pointer: fine) { .optic-switch button:hover { color: var(--c-text); } }
+@media (pointer: coarse) { .optic-switch button { min-height: 44px; padding: 0 18px; } }
+@media (prefers-reduced-motion: reduce) { .sv-optic img { transition: none; } }
 
 /* Selected work ------------------------------------------------------------------------ */
 /* ---- Live device stage (Our Work): four demo sites inside a laptop and a phone -------- */
@@ -673,6 +695,19 @@ html.js:not(.motion-paused) .sc-stage.is-armed:not(.is-arrived) .dev-phone { opa
 .footer-col ul { display: grid; gap: var(--s-2); }
 .footer-col a { color: var(--c-body); text-decoration: none; font-size: .95rem; }
 .footer-col a:hover { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-violet); text-underline-offset: .25em; }
+/* Social links (footer "Follow" list and the contact block): icon + label, one tap target. */
+.social-link { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 32px; color: var(--c-body); text-decoration: none; }
+.social-link .social-icon { flex: none; width: 18px; height: 18px; color: var(--c-muted); transition: color var(--d-fast), transform var(--d-mid) var(--ease-out); }
+.social-link span { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .25em; transition: text-decoration-color var(--d-fast); }
+.footer-col .social-link:hover { text-decoration: none; }
+.social-link:hover, .social-link:focus-visible { color: var(--c-text); }
+.social-link:hover span, .social-link:focus-visible span { text-decoration-color: var(--c-violet); }
+.social-link:hover .social-icon, .social-link:focus-visible .social-icon { color: var(--c-violet-ink); }
+@media (hover: hover) and (pointer: fine) { .social-link:hover .social-icon { transform: translateY(-2px); } }
+@media (pointer: coarse) { .social-link { min-height: 44px; } }
+.contact-social { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-2); }
+.contact-social .social-link { color: var(--c-text); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .social-link .social-icon { transition: none; transform: none !important; } }
 .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-5); border-top: 1px solid var(--c-line); font-size: .85rem; color: var(--c-faint); }
 @media (min-width: 768px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } }
 
@@ -695,7 +730,6 @@ html.intro-done .hero-art { animation: none; }
   html.js .about-title .line { opacity: 1; transform: none; }
   .js .hero-copy > *, .js .hero-meta { opacity: 1; }
   .orbits g { animation: none !important; }
-  .sv-study img:first-child { opacity: 1; }
   .sv-sheet .hero-frame img { transform: none; }
 }
 
