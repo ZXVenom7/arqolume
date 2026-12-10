@@ -1,0 +1,85 @@
+/* ARQOLUME Design Studio — the device stage for the concepts.
+   The hardware itself (.sc-shell, .sc-stage, .dev-*) is styled in site.css and shared with Our Work. */
+[data-studio-browse][hidden], .studio-stage[hidden] { display: none; }
+.studio-stage { overflow-x: clip; }
+.ds-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-6); }
+.ds-step { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-muted); font-size: .85rem; }
+.ds-step .sc-ctl { min-width: 44px; justify-content: center; padding: 0 12px; }
+.ds-step .sc-ctl:disabled { opacity: .4; cursor: default; }
+.studio-stage .sc-title:focus { outline: none; }
+.studio-stage .sc-info { margin-bottom: var(--s-6); }
+
+/* A concept fills the hardware's screen. The laptop screen is 16:9, so its interface is sized from the
+   screen's height: everything the concept shows at 16:10 stays in view, with a little more room at the sides. */
+.ds-screen { position: absolute; inset: 0; aspect-ratio: auto; container-type: size; background: #0b0b10; opacity: 0; transition: opacity .35s linear; }
+.dev-scr.is-loaded .ds-screen { opacity: 1; }
+.dev-laptop .ds-screen .pv-ui.w { font-size: calc(100cqh / 40); }
+.studio-stage .dev-scr { cursor: auto; }
+@media (prefers-reduced-motion: reduce) { .ds-screen { transition: none; } }
+
+.sc-shell.is-expanded [data-ds="expand"] { display: none; }
+.sc-shell[data-kind="app"] .sc-switch { display: none !important; }
+.sc-shell[data-kind="app"] .dev-laptop { display: none !important; }
+.studio-stage .sc-switch::before { content: "View on"; align-self: center; padding: 0 6px 0 12px; font: 600 .72rem var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+
+@media (min-width: 760px) {
+  /* Websites: laptop with the phone beside it (site.css). Apps: the phone alone, centred and larger. */
+  .sc-shell[data-kind="app"]:not(.is-expanded) .dev-phone { left: 37.5%; width: 25%; }
+}
+@media (max-width: 759.98px) {
+  /* Small screens: one device at a time, as large as the screen allows so controls stay touch-sized. */
+  .studio-stage .dev-phone { width: min(88vw, 360px); }
+  .studio-stage .sc-bar { justify-content: flex-start; }
+  .studio-stage .sc-switch { margin-right: 0; flex: 1 1 100%; justify-content: flex-start; }
+  .studio-stage .sc-switch button { flex: 1; justify-content: center; min-height: 44px; }
+  .ds-top { margin-bottom: var(--s-4); }
+  /* The device comes right after the name; the instruction and the enquiry button follow it. */
+  .studio-stage > .wrap { display: flex; flex-direction: column; }
+  .studio-stage .sc-info { display: contents; }
+  .studio-stage .sc-copy { order: 1; margin-bottom: var(--s-4); }
+  .studio-stage .sc-desc { display: none; }
+  .studio-stage .sc-shell { order: 2; }
+  .studio-stage .sc-side { order: 3; margin-top: var(--s-6); }
+  .studio-stage .ds-credit { order: 4; }
+  .studio-stage .ds-more { order: 5; }
+  .studio-stage .work-disclaimer { order: 6; }
+  .studio-stage .sc-title { font-size: clamp(2rem, 1.2rem + 4vw, 2.6rem); }
+  /* Controls inside the screens are never smaller than a fingertip. */
+  .studio-stage .dev-phone .pv-ui .seg button, .studio-stage .dev-phone .pv-ui .pchip, .studio-stage .dev-phone .pv-ui .pb { min-height: max(3.6em, 44px); }
+}
+/* Phones, Laptop view: the laptop is drawn 3x the width of the stage, so its screen is about twice as wide
+   as the phone's own, and the stage pans sideways. Vertical swipes still scroll the page. */
+.ds-pan-hint { display: none; margin-top: var(--s-3); text-align: center; font-size: .82rem; color: var(--c-muted); }
+@media (max-width: 759.98px) {
+  .studio-stage .sc-shell[data-kind="web"] .sc-stage[data-show="laptop"] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+  .studio-stage .sc-shell[data-kind="web"] .sc-stage[data-show="laptop"] .sc-rig { display: block; width: 240%; height: auto; }
+  .studio-stage .sc-shell[data-kind="web"] .sc-stage[data-show="laptop"] .dev-laptop { width: 125%; max-width: none; margin: 0 0 0 -25.8%; }
+  .studio-stage .sc-shell[data-kind="web"] .sc-stage[data-show="laptop"] .sc-flag { position: sticky; left: 0; margin-inline: 0; }
+  .studio-stage .sc-shell[data-kind="web"] .sc-stage[data-show="laptop"] + .ds-pan-hint { display: block; }
+  .sc-shell.is-expanded .ds-pan-hint { margin: 8px 0 0; }
+  /* the same enlarged, panning laptop in the expanded view */
+  .studio-stage .sc-shell.is-expanded[data-kind="web"] .sc-stage[data-show="laptop"] { display: block; flex: none; width: auto; place-items: start; }
+  .studio-stage .sc-shell.is-expanded[data-kind="web"] .sc-stage[data-show="laptop"] .sc-rig { display: block; width: 240%; height: auto; aspect-ratio: auto; margin: 0; place-self: start; }
+  .studio-stage .sc-shell.is-expanded[data-kind="web"] .sc-stage[data-show="laptop"] .dev-laptop { position: relative; left: auto; top: auto; width: 125%; margin: 0 0 0 -25.8%; }
+}
+.sc-shell.is-expanded .dev-phone { width: min(92vw, 420px, calc((100svh - 96px) * 566 / 1190)); }
+@media (max-width: 759.98px) { .sc-shell.is-expanded { overflow-y: auto; } .sc-shell.is-expanded .dev-phone { width: min(92vw, 420px); } .sc-shell.is-expanded .sc-stage { display: block; flex: none; } .sc-shell.is-expanded .sc-rig { height: auto; } }
+
+.ds-credit { margin-top: var(--s-5); font-size: .8rem; color: var(--c-faint); text-align: center; }
+.ds-credit a { color: var(--c-muted); }
+.ds-more { margin-top: var(--s-7, 3rem); padding-top: var(--s-5); border-top: 1px solid var(--c-line); display: grid; gap: var(--s-4); }
+.ds-more-list { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--c-line-strong); color: var(--c-text); font: 600 .88rem var(--f-body); text-decoration: none; }
+.ds-chip[aria-current="true"] { background: var(--c-lav); border-color: var(--c-lav); color: #09090e; }
+.ds-chip:focus-visible { outline: 2px solid var(--c-lav); outline-offset: 2px; }
+@media (hover: hover) { .ds-chip:hover { border-color: var(--c-lav); } }
+
+/* ---- Reference catalogue ---------------------------------------------------------------------- */
+.pv-ref { font: 600 .66rem/1.3 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); }
+.pv-notice { max-width: 44rem; padding: 12px 16px; border-left: 2px solid var(--c-violet); background: rgba(121, 92, 255, .08); border-radius: 0 10px 10px 0; font-size: .9rem; color: var(--c-muted); }
+.pv-notice b { color: var(--c-text); font-weight: 600; }
+.ds-visit { margin-top: var(--s-3); }
+.ds-visit .arrow-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
+.ds-study { margin: calc(-1 * var(--s-2)) 0 var(--s-4); font-size: .85rem; color: var(--c-muted); max-width: 30rem; }
+.studio-stage .ds-credit { max-width: 52rem; margin-inline: auto; }
+@media (max-width: 759.98px) { .studio-stage .ds-visit { margin-top: var(--s-2); } }

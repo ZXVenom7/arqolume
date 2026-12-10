@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Maison Aurèle — concept demo website by ARQOLUME</title>
+  <meta name="description" content="Concept demo website for a fictional luxury beauty salon: treatments and a booking flow that only offers times that fit.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/work.css">
+  <link rel="stylesheet" href="../../../assets/css/demo.css">
+  <script>document.documentElement.classList.add('js');if(location.protocol==='file:'){document.write('<link rel="stylesheet" href="../../../assets/css/fonts-embedded.css">');}</script>
+</head>
+<body class="demo p-aurele">
+  <a class="d-skip" href="#content">Skip to content</a>
+  <p class="d-ribbon">Concept project <span>· fictional business · nothing here is booked, sold or sent</span></p>
+  <header class="d-head">
+    <div class="d-wrap">
+      <a class="d-logo" href="#top">Maison <em>Aurèle</em></a>
+      <nav class="d-nav" aria-label="Main"><ul><li><a href="#treatments">Treatments</a></li><li><a href="#book">Book</a></li><li><a href="#studio">Studio</a></li><li><a href="#visit">Visit</a></li></ul></nav>
+      <a class="d-cta" href="#book">Book now</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-menu"><i aria-hidden="true"></i>Menu</button>
+    </div>
+    <nav class="d-menu" id="d-menu" aria-label="Mobile" hidden><a href="#treatments">Treatments</a><a href="#book">Book</a><a href="#studio">Studio</a><a href="#visit">Visit</a><a class="d-cta" href="#book">Book now</a></nav>
+  </header>
+  <main id="content" tabindex="-1">
+    <section class="a-hero" id="top" aria-labelledby="a-title">
+      <div class="d-wrap">
+        <div>
+          <p class="d-kicker">Facials · Nails · Hair · Brows</p>
+          <h1 id="a-title">Calm, considered <em>care</em> — booked in a minute.</h1>
+          <p class="d-lead">A small studio behind a burgundy door. Choose a treatment and we only show the times that truly fit it.</p>
+          <div class="row"><a class="d-cta" href="#book">Book an appointment</a><a class="d-btn-ghost" href="#treatments">See treatments</a></div>
+          <figure><img src="../../../assets/img/work/maison-aurele-studio-640.webp" width="640" height="800" alt="The studio interior: ivory plaster walls and an arched mirror" decoding="async"><figcaption>The studio, rendered for this concept (AI-assisted image).</figcaption></figure>
+        </div>
+        <div class="d-app" id="book" aria-label="Book an appointment">
+            <div class="bk" data-demo="booking" aria-label="Maison Aurèle booking demo" role="group">
+              <div class="bk-top">Maison Aurèle <small>Book</small></div>
+              <div class="bk-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="visually-hidden bk-live" aria-live="polite"></p>
+              <div class="bk-body" tabindex="-1"></div>
+              <div class="bk-foot"><button class="bk-back" type="button">Back</button><button class="bk-next" type="button" disabled>Choose a day</button></div>
+            </div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec d-sec--alt" id="treatments" aria-labelledby="a-tr">
+      <div class="d-wrap">
+        <p class="d-kicker">Treatments</p>
+        <h2 class="d-h2" id="a-tr">Five treatments, done slowly.</h2>
+        <p class="d-lead">Prices include everything. Free changes up to 24 hours before your visit.</p>
+        <ul class="a-treat"><li><h3>Signature facial</h3><p>60 min · cleanse, massage, mask</p><span class="price">€95</span><a class="d-btn-ghost" href="#book" data-book="Signature facial">Book</a></li><li><h3>Lacquer manicure</h3><p>45 min · shape, cuticle care, gel colour</p><span class="price">€48</span><a class="d-btn-ghost" href="#book" data-book="Lacquer manicure">Book</a></li><li><h3>Silk blow-dry</h3><p>40 min · wash, treatment, smooth finish</p><span class="price">€42</span><a class="d-btn-ghost" href="#book" data-book="Silk blow-dry">Book</a></li><li><h3>Brow sculpt &amp; tint</h3><p>30 min · map, shape, tint</p><span class="price">€35</span><a class="d-btn-ghost" href="#book" data-book="Brow sculpt & tint">Book</a></li><li><h3>The Aurèle ritual</h3><p>120 min · facial, hands and hair, with tea</p><span class="price">€210</span><a class="d-btn-ghost" href="#book" data-book="The Aurèle ritual">Book</a></li></ul>
+      </div>
+    </section>
+    <section class="d-sec" id="studio" aria-labelledby="a-st">
+      <div class="d-wrap a-studio">
+        <img src="../../../assets/img/work/maison-aurele-studio-896.webp" width="896" height="1120" alt="Ivory treatment room with soft daylight" loading="lazy" decoding="async">
+        <div>
+          <p class="d-kicker">The studio</p>
+          <h2 class="d-h2" id="a-st">Ivory plaster, lacquered burgundy, one guest at a time.</h2>
+          <p class="d-lead">Three treatment rooms, tea from a small Lyon roaster and no music louder than the rain. (Fictional, like everything here.)</p>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec d-sec--alt" id="visit" aria-labelledby="a-vi">
+      <div class="d-wrap d-cols">
+        <div><p class="d-kicker">Visit</p><h2 class="d-h2" id="a-vi">Find the burgundy door.</h2></div>
+        <div class="d-card"><h3>Address</h3><p>8 Rue des Lilas (fictional)<br>Two minutes from the tram stop. Step-free entrance.</p></div>
+        <div class="d-card"><h3>Hours</h3><table class="d-hours"><tr><td>Tue–Fri</td><td>10:00–18:00</td></tr><tr><td>Saturday</td><td>10:00–18:00</td></tr><tr><td>Sun–Mon</td><td>Closed</td></tr></table></div>
+      </div>
+    </section>
+  </main>
+  <footer class="d-foot">
+    <div class="d-wrap">
+      <div><b>Maison Aurèle</b>Luxury beauty salon · a concept by ARQOLUME</div><div><b>Hours</b>Tue–Sat 10:00–18:00</div><div><b>Address</b>8 Rue des Lilas (fictional)</div>
+      <p class="d-made"><span>Concept project by ARQOLUME · fictional business, prices and details.</span><span><a href="../index.html" target="_top">Read the case study</a> · <a href="../../../index.html" target="_top">ARQOLUME home</a></span></p>
+    </div>
+  </footer>
+  <script src="../../../assets/js/work.js" defer></script>
+  <script src="../../../assets/js/demo-site.js" defer></script>
+</body>
+</html>

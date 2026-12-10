@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Salt & Ember — concept demo website by ARQOLUME</title>
+  <meta name="description" content="Concept demo website for a fictional wood-fired restaurant: tonight's menu, open-now status and directions.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/work.css">
+  <link rel="stylesheet" href="../../../assets/css/demo.css">
+  <script>document.documentElement.classList.add('js');if(location.protocol==='file:'){document.write('<link rel="stylesheet" href="../../../assets/css/fonts-embedded.css">');}</script>
+</head>
+<body class="demo p-ember">
+  <a class="d-skip" href="#content">Skip to content</a>
+  <p class="d-ribbon">Concept project <span>· fictional business · nothing here is booked, sold or sent</span></p>
+  <header class="d-head">
+    <div class="d-wrap">
+      <a class="d-logo" href="#top">Salt <span>&amp;</span> Ember</a>
+      <nav class="d-nav" aria-label="Main"><ul><li><a href="#menu">Menu</a></li><li><a href="#visit">Hours</a></li><li><a href="#visit">Find us</a></li><li><a href="#story">Kitchen</a></li></ul></nav>
+      <a class="d-cta" href="#visit">Book a table</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-menu"><i aria-hidden="true"></i>Menu</button>
+    </div>
+    <nav class="d-menu" id="d-menu" aria-label="Mobile" hidden><a href="#menu">Menu</a><a href="#visit">Hours</a><a href="#visit">Find us</a><a href="#story">Kitchen</a><a class="d-cta" href="#visit">Book a table</a></nav>
+  </header>
+  <main id="content" tabindex="-1">
+    <section class="e-hero" id="top" aria-labelledby="e-title">
+      <div class="d-wrap">
+        <div class="e-intro">
+          <div class="e-plate" aria-hidden="true"><i class="steam"></i><i class="steam"></i><img src="../../../assets/img/work/salt-plate-steak-800.webp" width="800" height="800" alt="" decoding="async"></div>
+          <h1 id="e-title">Fire, salt <span>&amp;</span> smoke.</h1>
+          <p class="d-lead">A wood-fired kitchen on Harbour Steps. The menu changes with the catch and the market; tonight's is right here.</p>
+          <div class="plates"><img src="../../../assets/img/work/salt-plate-leeks-480.webp" width="480" height="480" alt="Charred leeks with smoked almond" decoding="async"><img src="../../../assets/img/work/salt-plate-steak-480.webp" width="480" height="480" alt="Hanger steak with green sauce" decoding="async"><img src="../../../assets/img/work/salt-plate-cheesecake-480.webp" width="480" height="480" alt="Burnt cheesecake with sour cherries" decoding="async"></div>
+        </div>
+        <div class="d-app" id="menu" aria-label="Tonight's menu, hours and directions">
+            <div class="mn" data-demo="menu" role="group" aria-label="Salt &amp; Ember mobile menu demo">
+              <div class="mn-head"><b>Salt &amp; Ember</b><span class="mn-status" aria-live="polite">Checking hours…</span></div>
+              <div class="mn-quick" role="group" aria-label="Quick answers">
+                <button type="button" data-view="menu" aria-pressed="true">Tonight's menu</button>
+                <button type="button" data-view="hours" aria-pressed="false">Opening hours</button>
+                <button type="button" data-view="find" aria-pressed="false">Find us</button>
+              </div>
+              <div class="mn-tabs" role="tablist" aria-label="Menu sections"></div>
+              <div class="mn-filters"><label><input type="checkbox" value="V"> Vegetarian</label><label><input type="checkbox" value="GF"> Gluten-free</label></div>
+              <div class="mn-body" id="mn-panel" role="tabpanel" aria-live="polite"></div>
+            </div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec d-sec--alt" id="visit" aria-labelledby="e-vi">
+      <div class="d-wrap e-visit">
+        <div>
+          <p class="d-kicker">Hours &amp; directions</p>
+          <h2 class="d-h2" id="e-vi">Walk-ins at the bar. Tables by phone.</h2>
+          <table class="d-hours" aria-label="Opening hours"><tr><td>Tuesday–Thursday</td><td>17:00–23:00</td></tr><tr><td>Friday</td><td>17:00–00:00</td></tr><tr><td>Saturday</td><td>12:00–00:00</td></tr><tr><td>Sunday</td><td>12:00–21:00</td></tr><tr><td>Monday</td><td>Closed</td></tr></table>
+        </div>
+        <div class="map"><svg viewBox="0 0 320 200" role="img" aria-label="Map: the restaurant sits on Harbour Steps, between the ferry stop and Rope Lane"><rect width="320" height="200" fill="#241c17"/><path d="M0 150 C80 130 140 170 220 150 S320 140 320 140 V200 H0Z" fill="#1b2a33"/><path d="M20 0 V200 M0 60 H320 M150 0 V140 M240 0 V150 M0 110 H320" stroke="#3a2e26" stroke-width="10"/><path d="M60 140 L150 110 L190 110" stroke="#ff6a3d" stroke-width="3" fill="none" stroke-dasharray="6 5"/><circle cx="60" cy="140" r="6" fill="#f2e9dc"/><text x="70" y="160" fill="#bfae9b" font-size="10" font-family="sans-serif">Ferry stop</text><circle cx="196" cy="110" r="10" fill="#ff6a3d"/><text x="168" y="90" fill="#f2e9dc" font-size="11" font-weight="700" font-family="sans-serif">SALT &amp; EMBER</text><text x="246" y="76" fill="#bfae9b" font-size="9" font-family="sans-serif">Rope Lane</text></svg></div>
+      </div>
+    </section>
+    <section class="d-sec" id="story" aria-labelledby="e-st">
+      <div class="d-wrap">
+        <p class="d-kicker">The kitchen</p>
+        <h2 class="d-h2" id="e-st">One fire. Three rules.</h2>
+        <div class="d-cols">
+          <div class="d-card"><h3>Cook over wood</h3><p>Oak and apple, lit at four. Everything on the menu meets the fire at least once.</p></div>
+          <div class="d-card"><h3>Buy the boat, not the list</h3><p>Fish comes from two day boats. When it is gone, it is gone.</p></div>
+          <div class="d-card"><h3>Keep it short</h3><p>Twelve dishes, changed weekly, so the kitchen can cook every one well.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="d-foot">
+    <div class="d-wrap">
+      <div><b>Salt &amp; Ember</b>Wood-fired restaurant · a concept by ARQOLUME</div><div><b>Find us</b>14 Harbour Steps (fictional)</div><div><b>Tables</b>Walk-ins at the bar</div>
+      <p class="d-made"><span>Concept project by ARQOLUME · fictional business, prices and details.</span><span><a href="../index.html" target="_top">Read the case study</a> · <a href="../../../index.html" target="_top">ARQOLUME home</a></span></p>
+    </div>
+  </footer>
+  <script src="../../../assets/js/work.js" defer></script>
+  <script src="../../../assets/js/demo-site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ledgerline — concept demo website by ARQOLUME</title>
+  <meta name="description" content="Concept demo website for a fictional invoice-automation product: capture, extract, match and approve an invoice.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/work.css">
+  <link rel="stylesheet" href="../../../assets/css/demo.css">
+  <script>document.documentElement.classList.add('js');if(location.protocol==='file:'){document.write('<link rel="stylesheet" href="../../../assets/css/fonts-embedded.css">');}</script>
+</head>
+<body class="demo p-ledger">
+  <a class="d-skip" href="#content">Skip to content</a>
+  <p class="d-ribbon">Concept project <span>· fictional business · nothing here is booked, sold or sent</span></p>
+  <header class="d-head">
+    <div class="d-wrap">
+      <a class="d-logo" href="#top"><i aria-hidden="true"></i>Ledgerline</a>
+      <nav class="d-nav" aria-label="Main"><ul><li><a href="#demo">Product</a></li><li><a href="#how">How it works</a></li><li><a href="#security">Security</a></li></ul></nav>
+      <a class="d-cta" href="#demo">Try the workflow</a>
+      <button class="d-burger" type="button" aria-expanded="false" aria-controls="d-menu"><i aria-hidden="true"></i>Menu</button>
+    </div>
+    <nav class="d-menu" id="d-menu" aria-label="Mobile" hidden><a href="#demo">Product</a><a href="#how">How it works</a><a href="#security">Security</a><a class="d-cta" href="#demo">Try the workflow</a></nav>
+  </header>
+  <main id="content" tabindex="-1">
+    <section class="l-hero" id="top" aria-labelledby="l-title">
+      <div class="d-wrap">
+        <div class="l-top">
+          <h1 id="l-title">Invoices, <em>approved</em> before lunch.</h1>
+          <div><p class="d-lead">Ledgerline reads each invoice, matches it to the purchase order and sends only the exceptions to a person. Step one through below.</p>
+          <div class="row"><a class="d-cta" href="#demo">Try the workflow</a><a class="d-btn-ghost" href="#how">How it works</a></div></div>
+        </div>
+        <div id="demo">
+        <div class="ll-app" data-demo="ledger" data-preview="ledger">
+          <div class="ll-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>Ledgerline · Inbox</b><span class="mono" style="color:var(--p-muted)">demo data</span></div>
+          <div class="ll-grid">
+            <div class="ll-side" aria-hidden="true"><span>Overview</span><span class="on">Invoices</span><span>Purchase orders</span><span>Suppliers</span><span>Approvals</span><span>Payments</span></div>
+            <div class="ll-main">
+              <div class="ll-track">
+                <div class="ll-stage"><span class="mono">01</span><b>Capture</b><span class="mono st">Next</span></div>
+                <div class="ll-stage"><span class="mono">02</span><b>Extract</b><span class="mono st">Waiting</span></div>
+                <div class="ll-stage"><span class="mono">03</span><b>Match</b><span class="mono st">Waiting</span></div>
+                <div class="ll-stage"><span class="mono">04</span><b>Approve</b><span class="mono st">Waiting</span></div>
+              </div>
+              <div class="ll-doc">
+                <div class="ll-paper" aria-label="Invoice document">
+                  <b><mark>NORTHFIELD PACKAGING LTD</mark></b><br>Unit 4, Mill Road (fictional)<br><br>
+                  Invoice no. <mark>INV-20418</mark><br>Your PO: <mark>PO-7731</mark><br>Date: 03 Nov · Terms: <mark>14 days</mark><br><br>
+                  1,200 × Mailer box M ...... 3,240.00<br>400 × Void fill roll ...... 772.00<br>Delivery .................... 0.00<br>VAT 20% ................... 802.40<br>
+                  <b>Total due ........... <mark>€4,814.40</mark></b>
+                </div>
+                <div class="ll-fields" aria-live="polite">
+                  <div class="ll-field" data-f="supplier"><span>Supplier</span><output>—</output><i></i></div>
+                  <div class="ll-field" data-f="number"><span>Invoice no.</span><output>—</output><i></i></div>
+                  <div class="ll-field" data-f="po"><span>PO</span><output>—</output><i></i></div>
+                  <div class="ll-field" data-f="total"><span>Total</span><output>—</output><i></i></div>
+                  <div class="ll-field" data-f="due"><span>Terms</span><output>—</output><i></i></div>
+                  <p class="ll-approver" hidden style="margin-top:6px;padding:10px;border-radius:8px;background:#eaf0ff;color:#173aa8;font-size:.8rem"><b>Waiting for Dana R.</b> — one small variance to confirm. Everything else checked automatically.</p>
+                </div>
+              </div>
+              <div class="ll-actions">
+                <button class="ll-btn" type="button" data-ll="run">Capture invoice</button>
+                <button class="ll-btn secondary" type="button" data-ll="reset">Reset</button>
+              </div>
+            </div>
+            <div class="ll-panel">
+              <h3>Activity</h3>
+              <ol class="ll-log" aria-live="polite"></ol>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec d-sec--alt" id="how" aria-labelledby="l-how">
+      <div class="d-wrap">
+        <p class="d-kicker">How it works</p>
+        <h2 class="d-h2" id="l-how">Four steps. One of them needs you.</h2>
+        <div class="d-cols l-steps">
+          <div class="d-card"><h3>Capture</h3><p>Forward invoices to one inbox or drop in a PDF. Nothing is typed by hand.</p></div>
+          <div class="d-card"><h3>Match</h3><p>Each line is checked against the purchase order and the goods receipt, with tolerances you set.</p></div>
+          <div class="d-card"><h3>Approve</h3><p>Only variances reach an approver, with the reason in one sentence.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="d-sec" id="security" aria-labelledby="l-sec">
+      <div class="d-wrap d-cols">
+        <div><p class="d-kicker">Security</p><h2 class="d-h2" id="l-sec">Built for finance teams.</h2></div>
+        <div class="d-card"><h3>Full audit trail</h3><p>Every field, match and approval is logged with who and when.</p></div>
+        <div class="d-card"><h3>Your rules</h3><p>Approval limits and tolerances per supplier, team or amount.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer class="d-foot">
+    <div class="d-wrap">
+      <div><b>Ledgerline</b>Invoice automation · a concept by ARQOLUME</div><div><b>Product</b>Capture · Match · Approve</div><div><b>Company</b>Fictional startup, demo data only</div>
+      <p class="d-made"><span>Concept project by ARQOLUME · fictional business, prices and details.</span><span><a href="../index.html" target="_top">Read the case study</a> · <a href="../../../index.html" target="_top">ARQOLUME home</a></span></p>
+    </div>
+  </footer>
+  <script src="../../../assets/js/work.js" defer></script>
+  <script src="../../../assets/js/demo-site.js" defer></script>
+</body>
+</html>
