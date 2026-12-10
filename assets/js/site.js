@@ -739,6 +739,14 @@
         body = Object.keys(fields).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]); }).join('&');
       }
 
+      if (provider === 'web3forms') {
+        // Web3Forms refuses the permission check a browser makes before a JSON post, so the enquiry goes as plain
+        // form fields (their documented form-data method), which needs no such check.
+        var fd = new FormData();
+        Object.keys(payload).forEach(function (k) { if (k !== 'botcheck') fd.append(k, payload[k] == null ? '' : payload[k]); });
+        body = fd; headers = { 'Accept': 'application/json' };
+      }
+
       setPending(true);
       showStatus('info', '<h3>Sending your enquiry…</h3><p>Please keep this page open.</p>');
       var controller = 'AbortController' in window ? new AbortController() : null;
