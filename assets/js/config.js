@@ -47,10 +47,10 @@ window.ARQ_CONFIG = {
 
        Leave provider empty and the form shows an honest "not connected yet" message and sends nothing.
        After connecting, send one real test enquiry and check that it arrives (see HANDOFF.md, section 6). */
-    provider: 'netlify',
+    provider: 'web3forms',
     formId: '',
-    endpoint: '',
-    accessKey: '',
+    endpoint: 'https://api.web3forms.com/submit',
+    accessKey: 'ae7f9113-5aff-461a-8aa5-86ba9021a497',
     subject: 'New Project Enquiry — ARQOLUME'
   }
 };
