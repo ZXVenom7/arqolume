@@ -33,7 +33,7 @@
 .wf-sub i { font-style: normal; }
 .wf-sub .wf-name { font: 600 1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--c-body); }
 .wf-feature-name { font: 600 1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
-.wf-detail .sc-title { text-transform: none; font: 600 clamp(1.8rem, 4vw, 3rem)/1.1 var(--f-body); letter-spacing: -.01em; }
+.wf-detail .sc-title { text-transform: uppercase; font: 600 clamp(1.9rem, 1.1rem + 2.6vw, 3.2rem)/.95 var(--f-display); letter-spacing: .005em; max-width: 22ch; }
 .wf-subline b { font: 600 1.1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
 .wf-io { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--c-line); font-size: .82rem; color: var(--c-muted); }
 .wf-io i { display: block; font: 600 .75rem var(--f-body); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); margin-bottom: 2px; }

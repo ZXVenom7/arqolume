@@ -718,7 +718,8 @@
   function schedule() {
     // Phones keep the still emblem: building the live scene costs about two seconds of main thread on a
     // mid-range phone. A small control starts it for anyone who wants to turn it; from 768px it starts by itself.
-    if (!liveQ.matches) return offerEmblem();
+    // Reduced motion: keep the still as well, and load the 3D scene (about 600 KB) only when asked.
+    if (!liveQ.matches || reduceMotion.matches) return offerEmblem();
     // Start right after load so the first rendered frame meets the poster during the first second.
     (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(startEmblem, { timeout: 600 });
   }
@@ -1112,10 +1113,9 @@
         showStatus('success', '<h3>Thank you</h3><p>Your enquiry has been received.</p>');
         return;
       }
-      if (Date.now() - startedAt < 2500) {
-        showStatus('error', '<h3>That was very quick</h3><p>Please check your details, then send again.</p>');
-        return;
-      }
+      // Bot guard: a send within 2.5 s of the form starting waits out the rest quietly (autofill users never see an error).
+      var early = 2500 - (Date.now() - startedAt);
+      if (early > 0) { pending = true; setTimeout(function () { pending = false; submit(); }, early); return; }
       if (!configured) { showStatus('info', unavailableContent(true)); statusBox.focus(); return; }
       if (provider === 'netlify' && !onWeb) {
         showStatus('info', '<h3>Your enquiry was not sent</h3><p>This is a local copy of the site. The enquiry form sends from the published website only. Your details are still in the form.</p>' +

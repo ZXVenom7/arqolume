@@ -965,7 +965,6 @@ html.intro-pending .scroll-line, body.menu-open .scroll-line { visibility: hidde
 .sc-ctl, .pv-filter, .wf-filter, .menu-btn, .close-btn, .chip-radio span, .sc-switch button, .optic-switch button { transition-property: transform, background-color, border-color, color; transition-duration: var(--d-fast); }
 .sc-ctl:active, .pv-filter:active, .wf-filter:active, .menu-btn:active, .close-btn:active, .sc-switch button:active, .chip-radio input:active + span { transform: scale(.97); }
 .service-trigger .service-name { transition: color var(--d-fast) linear, transform var(--d-mid) var(--ease-out); }
-@media (min-width: 1024px) { .service-trigger[aria-expanded="true"] .service-name { transform: translateX(6px); } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Mobile menu: opens and closes quickly */
