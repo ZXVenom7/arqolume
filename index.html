@@ -30,10 +30,25 @@
   <link rel="preload" as="image" href="assets/img/hero/emblem-on-plinth-portrait-720.webp" media="(max-width: 767.98px)">
   <link rel="preload" as="image" href="assets/img/hero/emblem-on-plinth-1600.webp" imagesrcset="assets/img/hero/emblem-on-plinth-960.webp 960w, assets/img/hero/emblem-on-plinth-1600.webp 1600w" imagesizes="100vw" media="(min-width: 768px)" fetchpriority="high">
   <script>
-  /* Boot: runs before first paint. The page is never held back: the intro film plays only on request. */
+  /* Boot: runs before first paint. Decides whether this visit gets the intro loading screen:
+     once per browser session, and not on deep links, with reduced motion or with data saving on. */
   (function () {
     var d = document.documentElement; d.classList.add('js');
     if (location.protocol === 'file:') document.write('<link rel="stylesheet" href="assets/css/fonts-embedded.css">');
+    try {
+      var seen = sessionStorage.getItem('arq-intro-seen') === '1';
+      var deep = !!location.hash || /[?&]service=/.test(location.search);
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var save = navigator.connection && navigator.connection.saveData;
+      if (!seen && !deep && !reduce && !save && 'IntersectionObserver' in window) {
+        d.classList.add('intro-pending', 'intro-auto');
+        // Fail-safe independent of any media event or later script: the page is always released within 6 s.
+        window.__arqIntroFailsafe = setTimeout(function () {
+          try { if (window.__arqReleaseIntro) window.__arqReleaseIntro(); } catch (e) {}
+          d.classList.remove('intro-pending', 'intro-auto');
+        }, 6000);
+      }
+    } catch (e) {}
   })();
   </script>
   <script type="application/ld+json">
@@ -43,7 +58,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- INTRO FILM: optional. Played only from the "Play intro" control in the footer; Skip and Esc end it. -->
+  <!-- INTRO: plays by itself on the first homepage visit of a session, and again from "Play intro" in the footer. Skip and Esc end it. -->
   <div class="intro" id="intro-screen" role="region" aria-label="ARQOLUME intro" hidden>
     <div class="intro-lockup">
       <div class="intro-mark">
@@ -134,27 +149,30 @@
       </div>
     </section>
     <script>
-    /* Intro film controller (inline, tiny). The film is optional: it plays when the visitor presses
-       "Play intro", never on its own. Timeline, driven by the clip's clock: spin, hop, contact (ripple),
+    /* Intro controller (inline so it starts before the rest of the page loads). It plays by itself when the
+       boot script marked this visit (html.intro-pending), and on request from "Play intro".
+       Timeline, driven by the clip's clock: spin, hop, contact (ripple),
        then the emblem travels to the hero emblem's place (or a plain crossfade when that is off-screen).
        Skip, Esc, any tap or scroll, an error or a stall end it at once. */
     (function () {
       var d = document.documentElement, ov = document.getElementById('intro-screen');
       if (!ov) return;
       var v = ov.querySelector('video'), mark = ov.querySelector('.intro-mark'), art = document.querySelector('.hero-art');
-      var HOP = 0.93, LAND = 1.2, done = true, flying = false, watching = false, raf = 0, timers = [], opener = null;
+      var HOP = 0.93, LAND = 1.2, done = true, flying = false, watching = false, raf = 0, timers = [], opener = null, auto = false;
       function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
       function release(why) {
         if (done) return; done = true;
         why = typeof why === 'string' ? why : 'failsafe';
         window.__arqIntroReason = why;
-        timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+        clearTimeout(window.__arqIntroFailsafe); timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+        var hadFocus = ov.contains(document.activeElement);
         if (why !== 'handoff') ov.classList.add('is-skipped');
         ov.classList.add('is-leaving');
-        d.classList.remove('intro-pending');
+        d.classList.remove('intro-pending', 'intro-auto');
         document.removeEventListener('keydown', onKey, true);
         try { v.pause(); } catch (e) {}
         if (opener) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
+        else if (hadFocus) { var m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true }); }
         setTimeout(function () { if (!done) return; ov.hidden = true; ov.className = 'intro'; mark.style.transform = ''; }, why === 'handoff' ? 540 : 200);
         document.dispatchEvent(new CustomEvent('arq:intro-done', { detail: { reason: why } }));
       }
@@ -163,9 +181,10 @@
       function target() {
         var r = art && art.getBoundingClientRect();
         if (!r || !r.width) return null;
-        var top = r.top + r.height * 0.2035, feet = r.top + r.height * 0.825;
-        if (top < 56 || feet > window.innerHeight - 8 || r.left < -1 || r.right > window.innerWidth + 1) return null;
-        return { x: r.left + r.width * 0.4993, y: feet, h: r.height * 0.6215 };
+        var top = r.top + r.height * 0.2035, feet = r.top + r.height * 0.825, x = r.left + r.width * 0.4993, half = r.height * 0.27;
+        // The emblem itself must be fully on screen; the stage around it may run past the edge.
+        if (top < 56 || feet > window.innerHeight - 8 || x - half < 0 || x + half > window.innerWidth) return null;
+        return { x: x, y: feet, h: r.height * 0.6215 };
       }
       function handoff() {
         if (done || flying) return;
@@ -186,7 +205,7 @@
         if (t >= HOP) ov.classList.add('is-hop');
         if (perFrame) v.requestVideoFrameCallback(watch); else raf = requestAnimationFrame(watch);
       }
-      function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); release('skip'); } }
+      function onKey(e) { if (e.key === 'Escape' || (auto && (e.key === 'Enter' || e.key === ' ') && e.target === document.body)) { e.preventDefault(); release('skip'); } }
       ov.querySelector('.intro-skip').addEventListener('click', function () { release('skip'); });
       ov.addEventListener('pointerdown', function (e) { if (!e.target.closest('.intro-skip')) release('skip'); });
       ov.addEventListener('wheel', function (e) { e.preventDefault(); release('skip'); }, { passive: false });
@@ -195,21 +214,26 @@
       v.addEventListener('error', function () { release('error'); });
       var srcs = v.querySelectorAll('source'); srcs[srcs.length - 1].addEventListener('error', function () { release('error'); });
       v.addEventListener('playing', function () { if (done) return; ov.classList.add('is-playing'); if (!watching) { watching = true; watch(); } });
-      function play(btn) {
+      function play(btn, first) {
         if (!done) return;
-        done = false; flying = false; watching = false; opener = btn || null;
-        window.scrollTo(0, 0);
+        done = false; flying = false; watching = false; opener = btn || null; auto = !!first;
+        if (!auto) window.scrollTo(0, 0);
         mark.style.transform = ''; ov.className = 'intro is-on'; ov.hidden = false;
         d.classList.add('intro-pending');
         document.addEventListener('keydown', onKey, true);
-        try { ov.querySelector('.intro-skip').focus({ preventScroll: true }); } catch (e) {}
-        later(function () { release('cap'); }, 6000);   // 1.8 s clip + travel + time to fetch it, whatever the media does
-        try { v.currentTime = 0; } catch (e) {}
+        if (!auto) { try { ov.querySelector('.intro-skip').focus({ preventScroll: true }); } catch (e) {} }
+        // The first-visit loader keeps its original limits (4.2 s in all, 1.4 s to start); a replay allows time to fetch the clip.
+        later(function () { release('cap'); }, auto ? 4200 : 6000);
+        try { if (v.currentTime) v.currentTime = 0; } catch (e) {}
         var p; try { p = v.play(); } catch (e) { return release('error'); }
-        if (p && p.catch) p.catch(function () { release('autoplay'); });
-        later(function () { if (v.currentTime === 0 || v.readyState < 2) release('stalled'); }, 3200);
+        if (p && p.catch) p.catch(function () { release('autoplay'); });   // autoplay refused: straight to the page
+        later(function () { if (v.currentTime === 0 || v.readyState < 2) release('stalled'); }, auto ? 1400 : 3200);
       }
       window.__arqPlayIntro = play;
+      if (d.classList.contains('intro-auto')) {
+        try { sessionStorage.setItem('arq-intro-seen', '1'); } catch (e) {}
+        play(null, true);
+      }
       document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-intro-replay]'); if (b) play(b); });
     })();
     </script>

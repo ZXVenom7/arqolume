@@ -253,7 +253,7 @@ html:not(.js) .intro-replay { display: none; }
    Emblem (clip rendered from the hero scene) and the wordmark as one centred lockup. --m is the size of
    the emblem's square frame; everything else is a fraction of it, so the pair scales together. */
 .intro { display: none; }
-.intro.is-on { display: block; }
+.intro.is-on, html.intro-auto .intro { display: block; }   /* first visit: on screen from the first paint */
 html.intro-pending .site-header, html.intro-pending main, html.intro-pending .site-footer, html.intro-pending .skip-link { visibility: hidden; }
 .intro { position: fixed; inset: 0; z-index: 90; background: var(--c-bg); overflow: hidden; touch-action: none; transition: opacity 480ms var(--ease-out); }
 .intro.is-leaving { opacity: 0; pointer-events: none; }
