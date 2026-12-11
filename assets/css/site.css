@@ -40,12 +40,16 @@
   /* Space (8-pt rhythm) */
   --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
   --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: 8rem;
-  --section-y: clamp(5rem, 3rem + 7vw, 10rem);
+  --section-y: clamp(4.5rem, 2.5rem + 5vw, 8rem);      /* section rhythm: tighter than before so adjacent sections do not leave 300px of dead space */
   --gutter: clamp(1.25rem, 0.6rem + 2.6vw, 3rem);
   --max: 1440px;
 
   /* Borders, shadows, motion */
-  --r-1: 2px; --r-2: 6px; --r-pill: 999px;
+  /* Radius scale: 2 small, 8 controls, 16 cards and panels, pill for buttons and chips. */
+  --r-1: 2px; --r-2: 8px; --r-lg: 16px; --r-pill: 999px;
+  /* Brand violet as the lead colour of actions. White text stays above 4.5:1 across the whole gradient. */
+  --grad-violet: linear-gradient(180deg, #7458ff 0%, #5b3fe6 100%);
+  --glow-violet: 0 16px 44px -16px rgba(121, 92, 255, .95);
   --shadow-1: 0 1px 0 rgba(255,255,255,0.04) inset, 0 24px 60px -30px rgba(0,0,0,0.8);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -103,17 +107,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), color var(--d-fast), transform var(--d-fast) var(--ease-out); }
 .btn svg { width: 18px; height: 18px; flex: none; transition: transform var(--d-mid) var(--ease-out); }
 .btn:active { transform: translateY(1px) scale(0.99); }
-.btn--primary { --bg: var(--c-lav); --fg: #09090e; --bd: var(--c-lav); box-shadow: 0 10px 34px -14px rgba(199, 174, 255, .75), 0 1px 0 rgba(255,255,255,.5) inset; }
+.btn--primary { --bg: var(--grad-violet); --fg: #fff; --bd: transparent; position: relative; overflow: hidden; isolation: isolate;
+  box-shadow: 0 0 0 1px rgba(199, 174, 255, .38) inset, 0 1px 0 rgba(255, 255, 255, .34) inset, var(--glow-violet); }
+.btn--primary::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;      /* a band of light that crosses the button on hover */
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .22) 48%, transparent 66%); transform: translateX(-120%); }
 .btn--lg { min-height: 56px; padding: 0 var(--s-6); font-size: 1rem; }
 .btn--light { --bg: var(--c-text); --fg: var(--c-bg); --bd: var(--c-text); }
 .btn--small { min-height: 42px; padding: 0 var(--s-5); font-size: 0.9rem; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
-  .btn--primary:hover { --bg: #d7c5ff; --bd: #d7c5ff; }
+  .btn--primary:hover { box-shadow: 0 0 0 1px rgba(199, 174, 255, .6) inset, 0 1px 0 rgba(255, 255, 255, .4) inset, 0 18px 50px -14px rgba(121, 92, 255, 1); }
+  .btn--primary:hover::after { transform: translateX(120%); transition: transform 700ms var(--ease-out); }
   .btn--ghost:hover, .btn:not(.btn--primary):not(.btn--light):hover { --bd: var(--c-text); }
   .btn--light:hover { --bg: #fff; }
   .btn:hover svg { transform: translateX(3px); }
 }
+button.text-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }      /* a button styled as a link never shows the browser's grey box */
 .text-link { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-violet); text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .text-link:hover { text-decoration-thickness: 2px; }
 .arrow-link { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-text); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--c-line-strong); padding-bottom: 4px; }
@@ -738,14 +747,38 @@ html.js:not(.motion-paused) .sc-stage.is-armed:not(.is-arrived) .dev-phone { opa
 .form-status .actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 
 /* Footer ------------------------------------------------------------------------------- */
-.site-footer { border-top: 1px solid var(--c-line); padding-top: var(--s-9); padding-bottom: max(var(--s-6), env(safe-area-inset-bottom)); }
-.footer-statement { font-size: clamp(2.2rem, 0.8rem + 5.6vw, 6.6rem); line-height: .9; margin-bottom: var(--s-9); }
-.footer-statement span { color: var(--c-faint); }
-.footer-grid { display: grid; gap: var(--s-7); padding-bottom: var(--s-8); }
+/* Footer: a closing call to action, the site map, and the brand wordmark as a quiet signature. One design on every page. */
+.site-footer { position: relative; overflow: hidden; border-top: 1px solid var(--c-line); padding-bottom: max(var(--s-6), env(safe-area-inset-bottom));
+  background: radial-gradient(90% 50% at 50% 100%, rgba(121, 92, 255, .14), transparent 65%), var(--c-bg); }
+.footer-close { padding-block: clamp(4.5rem, 3rem + 5vw, 8rem); border-bottom: 1px solid var(--c-line);
+  background: radial-gradient(55% 80% at 88% 0%, rgba(121, 92, 255, .16), transparent 70%); }
+.footer-close-in { display: grid; gap: var(--s-5); }
+.footer-close-label { color: var(--c-lav); }
+.footer-statement { font-size: clamp(3rem, 1rem + 7.4vw, 8.5rem); line-height: .88; margin: 0; text-wrap: balance; }
+.footer-statement span { background: linear-gradient(180deg, #e2d6ff 0%, #a58cff 55%, #7458ff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.footer-close-lead { color: var(--c-body); font-size: var(--fs-lead); max-width: 34rem; margin: 0; }
+.footer-close-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5) var(--s-7); }
+.footer-mail { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-text); text-decoration: none; font: 500 clamp(1.1rem, .95rem + .7vw, 1.6rem)/1.2 var(--f-body);
+  border-bottom: 1px solid var(--c-line-strong); transition: border-color var(--d-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .footer-mail:hover { border-color: var(--c-violet); } }
+@media (min-width: 1024px) {
+  .footer-close-in { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-9); align-items: end; }
+  .footer-close-label, .footer-statement { grid-column: 1 / -1; }
+  .footer-close-actions { justify-content: flex-end; }
+}
+.footer-grid { display: grid; gap: var(--s-7); padding-top: var(--s-8); padding-bottom: var(--s-8); }
 .footer-brand { display: grid; gap: var(--s-4); align-content: start; max-width: 22rem; }
-.footer-brand img { width: 200px; }
+.footer-brand img { width: 200px; margin-left: -17px; }      /* the logo file has 17px of built-in space on the left at this size */
 .footer-brand p { color: var(--c-muted); font-size: .95rem; }
 .footer-brand .tagline { color: var(--c-text); font-weight: 500; }
+.footer-follow { margin-top: var(--s-5); }
+@media (max-width: 767px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; column-gap: var(--s-5); }
+  .footer-brand, .footer-grid > .footer-col:last-child { grid-column: 1 / -1; }
+}
+.footer-mark { position: relative; margin-top: var(--s-6); height: clamp(3.4rem, 1rem + 11vw, 12rem); overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 100%); mask-image: linear-gradient(180deg, #000 10%, transparent 100%); }
+.footer-mark img { display: block; width: min(100%, var(--max)); height: auto; margin-inline: auto; padding-inline: var(--gutter); opacity: .085; }
 .footer-col h2 { font: 600 var(--fs-label)/1.3 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-faint); margin-bottom: var(--s-4); }
 .footer-col ul { display: grid; gap: var(--s-2); }
 .footer-col a { color: var(--c-body); text-decoration: none; font-size: .95rem; }
@@ -975,3 +1008,4 @@ html.motion-paused .nav-ink { transition: none; }
 .sv-live:focus-visible { outline: 2px solid var(--c-violet); outline-offset: -4px; }
 .service-visual.is-orbit .note { color: var(--c-body); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sv-live, .sv-live.is-on { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .btn--primary::after { display: none; } }
