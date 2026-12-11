@@ -1104,3 +1104,5 @@ html.motion-paused .nav-ink { transition: none; }
   color: var(--c-text); font: 600 .86rem var(--f-body); letter-spacing: .02em; cursor: pointer; }
 .hero-wake svg { width: 20px; height: 20px; color: var(--c-lav); }
 .hero-wake:disabled { opacity: .8; cursor: progress; }
+
+.footer-close--sig { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
