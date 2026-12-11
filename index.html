@@ -168,7 +168,7 @@
         var hadFocus = ov.contains(document.activeElement);
         if (why !== 'handoff') ov.classList.add('is-skipped');
         ov.classList.add('is-leaving');
-        d.classList.remove('intro-pending', 'intro-auto');
+        d.classList.remove('intro-pending', 'intro-auto'); behind(false);
         document.removeEventListener('keydown', onKey, true);
         try { v.pause(); } catch (e) {}
         if (opener) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
@@ -214,12 +214,17 @@
       v.addEventListener('error', function () { release('error'); });
       var srcs = v.querySelectorAll('source'); srcs[srcs.length - 1].addEventListener('error', function () { release('error'); });
       v.addEventListener('playing', function () { if (done) return; ov.classList.add('is-playing'); if (!watching) { watching = true; watch(); } });
+      // A replay covers the page without hiding it: un-hiding a page whose 3D hero is already running stalls the
+      // browser for seconds. The page behind is made inert instead, so keyboard and screen readers stay in the intro.
+      function behind(on) {
+        ['.skip-link', '.site-header', 'main', '.site-footer'].forEach(function (q) { var el = document.querySelector(q); if (!el) return; if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+      }
       function play(btn, first) {
         if (!done) return;
         done = false; flying = false; watching = false; opener = btn || null; auto = !!first;
         if (!auto) window.scrollTo(0, 0);
         mark.style.transform = ''; ov.className = 'intro is-on'; ov.hidden = false;
-        d.classList.add('intro-pending');
+        if (auto) d.classList.add('intro-pending'); else behind(true);   // first visit: nothing is running yet, the page stays hidden as before
         document.addEventListener('keydown', onKey, true);
         if (!auto) { try { ov.querySelector('.intro-skip').focus({ preventScroll: true }); } catch (e) {} }
         // The first-visit loader keeps its original limits (4.2 s in all, 1.4 s to start); a replay allows time to fetch the clip.
