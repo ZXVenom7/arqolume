@@ -709,15 +709,33 @@
       // starts a beat later, so building it never stalls the reveal itself.
       doc.addEventListener('arq:intro-done', function () { setTimeout(schedule, 1500); }, { once: true });
       // Fetch (not run) the 3D scripts while the loader plays, so the live scene follows the reveal closely.
-      if (!reduceMotion.matches && webglAvailable()) ['data-three', 'data-emblem'].forEach(function (k) {
+      if (!reduceMotion.matches && liveQ.matches && webglAvailable()) ['data-three', 'data-emblem'].forEach(function (k) {
         var l = doc.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = art.getAttribute(k); doc.head.appendChild(l);
       });
     };
     if (doc.readyState === 'complete') afterLoad(); else window.addEventListener('load', afterLoad);
   }
   function schedule() {
+    // Phones keep the still emblem: building the live scene costs about two seconds of main thread on a
+    // mid-range phone. A small control starts it for anyone who wants to turn it; from 768px it starts by itself.
+    if (!liveQ.matches) return offerEmblem();
     // Start right after load so the first rendered frame meets the poster during the first second.
     (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(startEmblem, { timeout: 600 });
+  }
+  function offerEmblem() {
+    if (!stage || heroCtl || lowPower() || !webglAvailable() || $('.hero-wake', stage)) return;
+    var b = doc.createElement('button');
+    b.type = 'button'; b.className = 'hero-wake';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.2" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17.4 6.4l2.9 2.3-3.5 1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Turn it in 3D</span>';
+    b.addEventListener('click', function () {
+      b.disabled = true; b.querySelector('span').textContent = 'Loading 3D…';
+      startEmblem();
+      var t = setInterval(function () { if (hero.classList.contains('is-live') || !heroCtl && b.dataset.tries++ > 40) { clearInterval(t); b.remove(); if (grab && !grab.hidden) grab.focus({ preventScroll: true }); } }, 250);
+      b.dataset.tries = 0;
+    });
+    stage.appendChild(b);
+    // Widening past 768px starts it as usual.
+    liveQ.addEventListener && liveQ.addEventListener('change', function w() { if (liveQ.matches) { b.remove(); liveQ.removeEventListener('change', w); schedule(); } });
   }
 
   /* Selected work: the Maison Aurèle booking demo is mounted only when asked for ------------
