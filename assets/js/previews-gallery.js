@@ -177,7 +177,7 @@
   /* Hero: three real studies in a slow drift, wide screens only (decorative, so hidden from assistive technology). */
   var artEl = section.querySelector('[data-pv-art]'), artQ = window.matchMedia('(min-width: 1100px)');
   function buildArt() {
-    if (!artEl || artEl.children.length || !artQ.matches) return;
+    if (!artEl || artEl.querySelector('.pv-hf') || !artQ.matches) return;
     ['queue', 'foldware', 'veloce'].forEach(function (id, i) {
       var d = P.map[id]; if (!d) return;
       var f = el('div', 'pv-hf pv-hf--' + (i + 1), frameHtml(d)); artEl.appendChild(f);

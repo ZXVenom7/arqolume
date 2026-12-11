@@ -258,3 +258,4 @@ html:not(.js) .pv-find { display: none; }
 /* Card contents never widen a card: long reference domains wrap inside it. */
 .pv-open, .pv-meta { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .pv-ref, .pv-name, .pv-line { min-width: 0; overflow-wrap: anywhere; }
+.pv-hero-cap { position: absolute; right: 0; bottom: -1.7rem; z-index: 3; text-align: right; margin: 0; font-size: .75rem; letter-spacing: .04em; color: var(--c-faint); }

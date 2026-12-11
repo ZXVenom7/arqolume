@@ -282,7 +282,7 @@
   spotPlan();
   function visible() { return D.list.filter(function (w) { return state.filter === 'all' || w.cat === state.filter; }); }
   /* Phones: the first 8 cards of the current filter, then a button that shows the rest. Filtering starts over at 8. */
-  var phoneQ = window.matchMedia('(max-width: 767.98px)'), PAGE = 8, expanded = false;
+  var phoneQ = window.matchMedia('(max-width: 1099.98px)'), PAGE = 8, expanded = false;
   var more = el('div', 'wf-more', '<button class="btn" type="button" data-wf-more></button>'), moreBtn = more.firstChild;
   more.hidden = true; grid.parentNode.insertBefore(more, grid.nextSibling);
   function limit() { return phoneQ.matches && !expanded ? PAGE : Infinity; }
@@ -517,6 +517,7 @@
   var featOpen = browse.querySelector('[data-wf-feature-open]');
   if (featOpen) featOpen.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); opener = featOpen; open('approval-gate', { push: true }); });
   T('back').addEventListener('click', function () { close({ push: true }); });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden && !e.defaultPrevented && !(e.target.closest && e.target.closest('input, textarea, select, [role="dialog"]'))) { e.preventDefault(); close({ push: true }); } });   // Escape leaves the detail view, like Back
   T('prev').addEventListener('click', function () { step(-1); });
   T('next').addEventListener('click', function () { step(1); });
   playBtn.addEventListener('click', function () {

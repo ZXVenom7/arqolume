@@ -128,7 +128,7 @@ button.text-link { background: none; border: 0; padding: 0; font: inherit; curso
 .arrow-link { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-text); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--c-line-strong); padding-bottom: 4px; }
 .arrow-link svg { width: 16px; height: 16px; transition: transform var(--d-mid) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .arrow-link:hover { border-color: var(--c-violet); } .arrow-link:hover svg { transform: translateX(4px); } }
-.concept-tag { display: inline-flex; align-items: center; gap: var(--s-2); padding: 5px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r-pill); font: 600 0.7rem/1 var(--f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-text); background: rgba(9, 9, 14, 0.72); }
+.concept-tag { display: inline-flex; align-items: center; gap: var(--s-2); padding: 5px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r-pill); font: 600 0.75rem/1 var(--f-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-text); background: rgba(9, 9, 14, 0.72); }
 .concept-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c-violet); }
 
 /* Header ------------------------------------------------------------------------------- */
@@ -931,7 +931,6 @@ html.js .ln-wait { opacity: 0; }
 .proof-demo .phone-frame .screen { height: min(690px, 168vw); }
 
 .sv-sheet--lead .hero-frame figcaption { display: none; }
-#svc-creative .service-visual .note { right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .case-shot { margin: var(--s-7) 0 0; }
 .case-shot img { width: 100%; height: auto; border-radius: var(--r-2); border: 1px solid rgba(127, 127, 127, .25); }
 .case-shot figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-3); font-size: var(--fs-small); color: var(--p-muted); }
@@ -1152,4 +1151,12 @@ html.motion-paused .nav-ink { transition: none; }
 @media (min-width: 1024px) {
   /* The open panel spans the rows; its extra height goes to the last row, so the list never moves. */
   .services-list { grid-template-rows: repeat(6, auto) 1fr; align-content: start; }
+}
+.hero-credit { position: absolute; right: var(--gutter, 24px); bottom: 14px; z-index: 8; margin: 0; font-size: .75rem; letter-spacing: .04em; color: var(--c-muted); pointer-events: none; }
+.fig-credit { color: var(--c-faint); }
+@media (max-width: 767.98px) {
+  /* 3D service: the 4:3 lens photograph is shown whole, with its caption on the dark image as before. */
+  .service-visual:has(.sv-optic) { aspect-ratio: 4 / 3; }
+  .service-visual:has(.sv-optic) .sv-card { bottom: 0; border-bottom: 0; }
+  .service-visual:has(.sv-optic) .sv-card .note { bottom: 10px; }
 }
