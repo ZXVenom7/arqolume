@@ -268,7 +268,7 @@
   }
   function landing(card) {
     // The new artwork's own parts arrive left to right as it lands (Mark, Type & colour, Application…).
-    var parts = $$('.sv-brand > div, .sv-flow .flow-step, .sv-sheet figure', card);
+    var parts = $$('.sv-flow .flow-step, .app-kpis > div, .app-row, .ag-req, .sys-node', card);
     parts.forEach(function (el, i) {
       // Dimmed, never hidden: the incoming artwork is readable from the moment the old card moves.
       live.push(el.animate([{ opacity: 0.4, translate: '0 10px' }, { opacity: 1, translate: '0 0' }],
