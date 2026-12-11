@@ -73,7 +73,7 @@ html:not(.js) .pv-find { display: none; }
 .pv-card[hidden] { display: none; }
 
 /* ---- Card ----------------------------------------------------------------------------- */
-.pv-card { min-width: 0; position: relative; display: grid; gap: var(--s-3); align-content: start; }
+.pv-card { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); align-content: start; }
 .pv-thumb { display: block; }
 .pv-open { display: grid; gap: var(--s-3); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-2); }
 .pv-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-2); }   /* the one control covers the whole card, picture included */
@@ -255,3 +255,6 @@ html:not(.js) .pv-find { display: none; }
   html.motion-paused .pv-hf { animation-play-state: paused; }
 }
 @keyframes pv-drift { from { translate: 0 0; } to { translate: 0 -14px; } }
+/* Card contents never widen a card: long reference domains wrap inside it. */
+.pv-open, .pv-meta { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.pv-ref, .pv-name, .pv-line { min-width: 0; overflow-wrap: anywhere; }
