@@ -35,7 +35,7 @@
   var expandBtn = box.querySelector('[data-sc="expand"]');
   var closeBtn = box.querySelector('[data-sc="close"]');
   var resetBtn = box.querySelector('[data-sc="reset"]');
-  var exploreBtn = box.querySelector('[data-sc="explore"]'), exitBtn = box.querySelector('[data-sc="exit"]');
+  var tryBtn = box.querySelector('[data-sc="try"]'), exitBtn = box.querySelector('[data-sc="exit"]');
   var catches = [].slice.call(box.querySelectorAll('.dev-catch'));
   var switchBtns = [].slice.call(box.querySelectorAll('[data-dev]'));
   var devs = {};
@@ -52,6 +52,7 @@
 
   var state = { project: 'maison-aurele', show: 'phone', expanded: false, armed: false, exploring: false };
 
+  var HOME = ASSETS;   // site root relative to this page
   function demoUrl(slug) { return WORK + slug + '/demo/index.html'; }
   function kindName(k) { return k === 'laptop' ? 'desktop' : 'mobile'; }
   function needed() { return state.expanded || !wideQ.matches ? [state.show] : ['laptop', 'phone']; }
@@ -115,7 +116,7 @@
     opts = opts || {};
     state.exploring = on;
     shell.classList.toggle('is-exploring', on);
-    exploreBtn.hidden = on; exitBtn.hidden = !on;
+    exitBtn.hidden = !on;
     Object.keys(devs).forEach(function (k) { if (devs[k].frame) gate(devs[k].frame, on); });
     if (on) {
       tilt(0, 0);                                           // the device holds still while it is being used
@@ -136,19 +137,18 @@
   }
   /* The control that opened the demo gets focus back when the visitor leaves it. */
   var opener = null;
-  function back() { var o = opener && opener.isConnected && opener.offsetParent !== null ? opener : exploreBtn; opener = null; return o; }
+  function back() { var o = opener && opener.isConnected && opener.offsetParent !== null ? opener : tryBtn; opener = null; return o; }
   function reveal() { var y = shell.getBoundingClientRect().top; if (y < 70 || y > window.innerHeight * 0.45) window.scrollBy({ top: y - 96, behavior: motionPaused() ? 'auto' : 'smooth' }); }
-  exploreBtn.addEventListener('click', function () { opener = null; explore(); });
-  var tryBtn = box.querySelector('[data-sc="try"]');
   if (tryBtn) tryBtn.addEventListener('click', function () { opener = tryBtn; if (wideQ.matches) reveal(); explore(); });
   exitBtn.addEventListener('click', function () { setExploring(false, { focus: true }); });
-  catches.forEach(function (b) { b.addEventListener('click', function () { explore(b.getAttribute('data-catch')); }); });
+  catches.forEach(function (b) { b.addEventListener('click', function () { opener = b; explore(b.getAttribute('data-catch')); }); });
 
   /* Project selection (tabs with arrow keys, automatic activation). */
   function select(i, focus) {
     var tab = tabs[i], slug = tab.getAttribute('data-project'), p = PROJECTS[slug];
     tabs.forEach(function (t, j) { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; });
     if (focus) tab.focus();
+    var row = tab.parentNode; if (row.scrollWidth > row.clientWidth + 1) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'auto' });
     if (slug === state.project && (state.armed ? devs[needed()[0]].frame : true)) return;
     state.project = slug;
     if (state.exploring && !state.expanded) setExploring(false, { quiet: true });   // a new project arrives fresh
@@ -156,7 +156,8 @@
     [].slice.call(box.querySelectorAll('[data-sc-text]')).forEach(function (n) {
       var key = n.getAttribute('data-sc-text'); n.textContent = key === 'try' ? p.tryIt : p[key];
     });
-    box.querySelector('[data-sc-link="demo"]').href = demoUrl(slug);
+    var dl = box.querySelector('[data-sc-link="demo"]'); dl.href = demoUrl(slug); dl.setAttribute('aria-label', 'Open the ' + p.name + ' demo as a full page');
+    box.querySelector('[data-sc-link="start"]').href = HOME + 'index.html?project=' + slug + '#enquiry';
     box.querySelector('[data-sc-link="case"]').href = WORK + slug + '/index.html';
     sync();
     settle();
@@ -229,14 +230,8 @@
     back().focus();
   }
   expandBtn.addEventListener('click', expand);
-  /* A link elsewhere on the page (or #project=slug in the address) picks a project; only a click steps into it. */
+  /* #project=slug in the address picks a project; only a click steps into it. */
   function indexOf(slug) { for (var i = 0; i < tabs.length; i++) if (tabs[i].getAttribute('data-project') === slug) return i; return -1; }
-  [].slice.call(document.querySelectorAll('[data-sc-pick]')).forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      var i = indexOf(a.getAttribute('data-sc-pick')); if (i < 0) return;
-      e.preventDefault(); select(i); opener = a; if (wideQ.matches) reveal(); explore();
-    });
-  });
   closeBtn.addEventListener('click', collapse);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -307,4 +302,5 @@
   sync();
   var picked = /^#project=([a-z-]+)$/.exec(window.location.hash || ''), pi = picked ? indexOf(picked[1]) : -1;
   if (pi > 0) select(pi);
+  window.addEventListener('hashchange', function () { var m = /^#project=([a-z-]+)$/.exec(window.location.hash || ''), i = m ? indexOf(m[1]) : -1; if (i > -1) select(i); });
 })();
