@@ -138,6 +138,9 @@
   /* Reveal on scroll (content is visible without JS) -------------------------------- */
   var reveals = $$('.reveal');
   if ('IntersectionObserver' in window && !reduceMotion.matches) {
+    // Whatever is already on screen (or above it) stays as it is; only content still below gets an entrance.
+    reveals.forEach(function (el) { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in'); });
+    root.classList.add('reveal-on');
     var ro = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); ro.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
@@ -176,7 +179,8 @@
   }
   function ghostOf(card) {
     // A copy of the outgoing artwork, with its looping animations at the same point in their cycle.
-    var g = card.cloneNode(true); g.classList.add('sv-ghost'); g.setAttribute('aria-hidden', 'true');
+    var g = card.cloneNode(true); g.classList.add('sv-ghost'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
+    $$('[id]', g).forEach(function (n) { n.removeAttribute('id'); });
     return g;
   }
   function syncLoops(from, to) {
@@ -451,37 +455,41 @@
     try { var c = doc.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
     catch (e) { return false; }
   }
-  var hero = art && art.closest('.hero'), heroBg = hero && hero.querySelector('.hero-bg');
-  function setLive(on) { art.classList.toggle('is-live', on); if (hero) hero.classList.toggle('is-live', on); }
-  function startEmblem() {
-    if (!art || reduceMotion.matches || !webglAvailable()) return;
+  var hero = art && art.closest('.hero'), stage = hero && hero.querySelector('.hero-stage');
+  var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false;
+  function setLive(on) { if (hero) hero.classList.toggle('is-live', !!on); }
+  function lowPower() {
     var conn = navigator.connection;
-    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
-    var src = art.getAttribute('data-three'), emb = art.getAttribute('data-emblem');
-    loadScript(src, function () {
-      loadScript(emb, function () {
-        if (!window.ArqEmblem) return;
-        var ctl = null;
-        try {
-          // One canvas over the whole hero: ribbons everywhere, the emblem anchored to the .hero-art box.
-          ctl = window.ArqEmblem.mount(heroBg || art, {
-            frame: 'square',
-            backdrop: !!heroBg,
-            anchor: heroBg ? art : null,
-            isPaused: window.ArqMotion.paused,
-            onFirstFrame: function () {
-              setLive(true);
-              // The first moving highlight runs out from under the emblem: the loader's ripple, continued.
-              setTimeout(function () { if (ctl && ctl.pulse) ctl.pulse(); }, 80);
-            },
-            onLost: function () { setLive(false); }
-          });
-        } catch (e) { ctl = null; }
-        if (!ctl) { setLive(false); return; }
-        window.ArqMotion.on(function () { ctl.wake(); });
-      });
-    });
+    return !!(conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   }
+  function startEmblem() {
+    // The poster stays on phones, with reduced motion, on low-power or metered devices, and without WebGL.
+    if (!art || !stage || heroCtl || reduceMotion.matches || !liveQ.matches || lowPower() || !webglAvailable()) return;
+    if (!(window.CSS && CSS.supports && CSS.supports('width', '1cqw'))) return;     // the live frame is placed with container units
+    var src = art.getAttribute('data-three'), emb = art.getAttribute('data-emblem');
+    // The empty stage is fetched first; the baked emblem only leaves once the live one has drawn a frame.
+    var empty = new Image(), ready = 0;
+    empty.className = 'stage-img stage-empty'; empty.alt = ''; empty.decoding = 'async';
+    function go() {
+      if (++ready < 2 || heroCtl || !window.ArqEmblem) return;
+      try {
+        heroCtl = window.ArqEmblem.mount(art, {
+          frame: 'square',
+          isPaused: window.ArqMotion.paused,
+          onFirstFrame: function () { heroLost = false; setLive(liveQ.matches); },
+          onLost: function () { heroLost = true; setLive(false); }      // context lost: the poster returns
+        });
+      } catch (e) { heroCtl = null; }
+      if (!heroCtl) { setLive(false); return; }
+      window.ArqMotion.on(function () { heroCtl.wake(); });
+    }
+    empty.onload = function () { stage.insertBefore(empty, stage.firstChild); go(); };
+    empty.src = art.getAttribute(stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? 'data-stage-small' : 'data-stage');
+    loadScript(src, function () { loadScript(emb, go); });
+  }
+  // Below 768px the stage shows the portrait poster only; crossing the breakpoint swaps cleanly.
+  function onLiveQ() { if (heroCtl) setLive(liveQ.matches && !heroLost); else if (liveQ.matches) schedule(); }
+  if (liveQ.addEventListener) liveQ.addEventListener('change', onLiveQ);
   function loadScript(src, cb) {
     if (!src) return;
     var s = doc.createElement('script');
@@ -510,11 +518,42 @@
     (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(startEmblem, { timeout: 600 });
   }
 
+  /* Selected work: the Maison Aurèle booking demo is mounted only when asked for ------------
+     The same widget, styles and script as the case-study page (assets/js/work.js, assets/css/work.css). */
+  var proofBtn = $('[data-proof-start]'), proofDemo = $('[data-proof-demo]'), proofPoster = $('[data-proof-poster]');
+  if (proofBtn && proofDemo) (function () {
+    var state = 'idle', base = (art && art.getAttribute('data-emblem') || 'assets/js/emblem.js').replace(/js\/emblem\.js$/, '');
+    function show(on) {
+      proofDemo.hidden = !on; if (proofPoster) proofPoster.hidden = on;
+      proofBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      proofBtn.textContent = on ? 'Show the screens' : 'Try the booking demo';
+    }
+    function fail() { state = 'failed'; proofBtn.removeAttribute('aria-busy'); show(true); var f = $('[data-proof-fail]', proofDemo), p = $('.phone-frame', proofDemo); if (f) f.hidden = false; if (p) p.hidden = true; }
+    function ready() {
+      state = 'ready'; proofBtn.removeAttribute('aria-busy'); show(true);
+      var first = $('.bk-opt', proofDemo) || $('.bk-body', proofDemo);
+      if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+      var r = proofDemo.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > window.innerHeight) proofDemo.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
+    proofBtn.addEventListener('click', function () {
+      if (state === 'loading') return;
+      if (state === 'ready' || state === 'failed') { show(proofDemo.hidden); return; }
+      state = 'loading'; proofBtn.setAttribute('aria-busy', 'true');
+      var left = 2, bad = false, t = setTimeout(function () { if (state === 'loading') fail(); }, 12000);
+      function one(ok) { if (!ok) bad = true; if (--left) return; clearTimeout(t); if (state !== 'loading') return; if (bad || !$('.bk-opt', proofDemo)) fail(); else ready(); }
+      var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'css/work.css';
+      l.onload = function () { one(true); }; l.onerror = function () { one(false); }; doc.head.appendChild(l);
+      var sc = doc.createElement('script'); sc.src = base + 'js/work.js';
+      sc.onload = function () { one(true); }; sc.onerror = function () { one(false); }; doc.head.appendChild(sc);
+    });
+  })();
+
   /* About: living sculpture and the three values ------------------------------------------
      One path (activate) for hover, keyboard focus and tap. The entrance runs once per page visit and is
      followed, once, by the first value's response. */
   var about = doc.getElementById('about');
-  if (about) (function () {
+  if (about && about.querySelector('.about-art')) (function () {
     var artBox = about.querySelector('.about-art'), rows = $$('.principle[data-value]', about);
     var sculpt = null, entered = false, autoDone = false, wanted = null;
     function still() { return reduceMotion.matches || root.classList.contains('motion-paused'); }

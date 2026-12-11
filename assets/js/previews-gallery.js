@@ -48,6 +48,9 @@
     });
     panel.appendChild(filters);
     var count = el('p', 'pv-count'); count.setAttribute('aria-live', 'polite'); panel.appendChild(count);
+    var allBtn = el('button', 'pv-all text-link', ''); allBtn.type = 'button';
+    allBtn.addEventListener('click', function () { showAll[kind] = !showAll[kind]; applyFilter(kind); });
+    panel.appendChild(allBtn);
     K.cats.forEach(function (c) {
       var items = list.filter(function (d) { return d.cat === c[0]; });
       if (!items.length) return;
@@ -121,6 +124,7 @@
   function clearTilt(c) { var f = c.btn.querySelector('.pv-frame'); f.style.removeProperty('--tx'); f.style.removeProperty('--ty'); }
 
   /* ---- Kind and filter ------------------------------------------------------------------ */
+  var showAll = {};
   function applyFilter(kind) {
     var K = KINDS[kind], f = state.filter[kind], panel = panels[kind], shown = 0, total = 0;
     [].slice.call(panel.querySelectorAll('.pv-filter')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === f)); });
@@ -128,11 +132,13 @@
       var mine = f === 'all' || g.getAttribute('data-cat') === f;
       g.hidden = !mine;
       var cs = [].slice.call(g.querySelectorAll('.pv-card'));
-      cs.forEach(function (card, i) { var vis = f !== 'all' || i < K.first; card.hidden = !vis; if (mine) { total++; if (vis) shown++; } });
-      var more = g.querySelector('.pv-more'); if (more) more.hidden = f !== 'all';
+      cs.forEach(function (card, i) { var vis = f !== 'all' || !!showAll[kind] || i < K.first; card.hidden = !vis; if (mine) { total++; if (vis) shown++; } });
+      var more = g.querySelector('.pv-more'); if (more) more.hidden = f !== 'all' || !!showAll[kind];
     });
     var name = f === 'all' ? '' : K.cats.filter(function (c) { return c[0] === f; })[0][1] + ' ';
-    panel.querySelector('.pv-count').textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references. Choose a category to see every one.';
+    panel.querySelector('.pv-count').textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references, a few from each category.';
+    var ab = panel.querySelector('.pv-all');
+    if (ab) { ab.hidden = f !== 'all'; ab.setAttribute('aria-pressed', String(!!showAll[kind])); ab.textContent = showAll[kind] ? 'Show fewer per category' : 'Show all ' + total + ' ' + K.one + ' references'; }
   }
   function setFilter(kind, f, user, focusTitle) {
     stopPreview();

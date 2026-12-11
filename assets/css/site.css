@@ -160,77 +160,100 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .mobile-menu .mm-foot .btn { width: 100%; }
 body.menu-open { overflow: hidden; }
 
-/* Hero --------------------------------------------------------------------------------- */
-.hero { position: relative; min-height: 100svh; display: grid; align-content: center; gap: clamp(1.5rem, 1rem + 2vw, 3rem); padding-top: calc(var(--header-h) + var(--s-6)); padding-bottom: var(--s-6); overflow: hidden; }
-.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 48% 60% at 74% 44%, rgba(121, 92, 255, 0.13), transparent 70%), radial-gradient(ellipse 40% 40% at 10% 90%, rgba(199, 174, 255, 0.04), transparent 70%); pointer-events: none; }
-.hero-grid { display: grid; gap: var(--s-6); align-items: center; position: relative; }
-.hero-copy { position: relative; z-index: 2; display: grid; gap: var(--s-5); justify-items: start; }
+/* Hero ---------------------------------------------------------------------------------
+   The copy comes first and is complete without any script. The stage shows the emblem on its plinth:
+   a region under the copy on small screens, the hero's full background from 1024px. The baked poster is
+   the default; on capable screens the live 3D emblem takes its place over the empty stage (never both). */
+.hero { position: relative; display: grid; gap: var(--s-6); padding-top: calc(var(--header-h) + var(--s-5)); overflow: hidden; background: #07070b; }
+.hero-grid { position: relative; z-index: 2; }
+.hero-copy { display: grid; gap: var(--s-4); justify-items: start; }
 .eyebrow { display: inline-flex; align-items: center; gap: 12px; font: 500 0.78rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-lav); }
 .eyebrow span { font-size: .7rem; color: var(--c-violet); }
-.hero-title { font-size: clamp(3.6rem, 1.4rem + 7.6vw, 9.6rem); font-weight: 700; line-height: 0.86; }
+.hero-title { font-size: clamp(3.3rem, 17vw, 5.2rem); font-weight: 700; line-height: 0.86; }
 .hero-title .line { display: block; }
 .hero-title .line--accent { background: linear-gradient(180deg, #e2d4ff 0%, #c7aeff 55%, #9f86f5 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.hero-sub { max-width: 34rem; color: var(--c-body); }
-.hero-sub span { display: block; margin-top: .35em; color: var(--c-muted); font-size: .92em; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); padding-top: var(--s-2); }
-.hero-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--c-line); }
-.hero-meta li { font: 500 0.78rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); }
-.hero-meta li::before { content: "+ "; color: var(--c-lav); }
-@media (min-width: 768px) { .hero-meta { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.hero-sub { max-width: 30rem; color: var(--c-body); }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); padding-top: var(--s-2); width: 100%; }
 
-/* Hero backdrop: static composition first, then the live canvas (emblem + ribbons) over the whole hero. */
-.hero-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.hero-bg img, .hero-bg canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-bg img { object-fit: cover; object-position: 50% 50%; }
-.hero-bg canvas { opacity: 0; transition: opacity 600ms linear; }
-.hero.is-live .hero-bg canvas { opacity: 1; }
-/* The stills leave only once the canvas is fully opaque, so brightness never dips during the swap. */
-.hero.is-live .hero-bg img { opacity: 0; transition: opacity 240ms linear 620ms; }
-.hero .dot-field { opacity: .45; }
-/* Keeps the copy side calm: the metal fades toward the text, the bright reflections stay right and low. */
-.hero-bg::after { content: ""; position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(90deg, rgba(9, 9, 14, .86) 0%, rgba(9, 9, 14, .66) 30%, rgba(9, 9, 14, 0) 56%), linear-gradient(0deg, rgba(9, 9, 14, .88) 0%, rgba(9, 9, 14, .6) 9%, rgba(9, 9, 14, 0) 20%); }
-@media (max-width: 1023px) { .hero-bg::after { background: linear-gradient(180deg, rgba(9, 9, 14, .88) 0%, rgba(9, 9, 14, .74) 46%, rgba(9, 9, 14, 0) 64%); } }
-.hero > .wrap { position: relative; z-index: 1; }
-
-/* Emblem art: the poster still, shown until the live canvas has drawn its first frame */
-.hero-art { position: relative; aspect-ratio: 1 / 1; width: min(100%, 460px); margin-inline: auto; isolation: isolate; }
-.hero-art .art-layer, .hero-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
-.hero-art canvas { opacity: 0; transition: opacity 260ms linear; }
-.hero-art.is-live canvas { opacity: 1; }
-.hero-art.is-live .art-layer { opacity: 0; transition: opacity 240ms linear 620ms; }
+/* Stage: poster by default. Images cover the stage around the recess in the plinth (74% across, 71% down
+   on the wide artwork), so that point keeps its place however the stage is cropped. */
+.hero-stage { position: relative; z-index: 0; width: 100%; height: min(112vw, 46svh); min-height: 250px; overflow: hidden; container-type: size; }
+.hero-stage .stage-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 44%; }
+.hero-stage .stage-empty { opacity: 0; }
+.hero-art { display: none; }
+.hero.is-live .stage-empty { opacity: 1; }
+.hero.is-live .hero-poster .stage-img { opacity: 0; transition: opacity 260ms linear; }
+.hero-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 260ms linear; }
+.hero.is-live .hero-art canvas { opacity: 1; }
 .dot-field { position: absolute; inset: -18%; z-index: 0; pointer-events: none;
   background-image: radial-gradient(rgba(199, 174, 255, 0.34) 1px, transparent 1.4px); background-size: 18px 18px;
   -webkit-mask-image: radial-gradient(closest-side, #000 18%, rgba(0,0,0,.45) 55%, transparent 100%); mask-image: radial-gradient(closest-side, #000 18%, rgba(0,0,0,.45) 55%, transparent 100%); }
-.orbits { position: absolute; inset: -9%; width: 118%; height: 118%; max-width: none; z-index: 1; color: rgba(199, 174, 255, 0.34); pointer-events: none; overflow: visible; }
-.orbits g { transform-origin: 300px 300px; animation: orbit-drift 60s linear infinite; }
-.orbit-spark { filter: drop-shadow(0 0 6px #c7aeff); }
-@keyframes orbit-drift { to { transform: rotate(360deg); } }
 
-@media (max-width: 767px) {
-  .hero { min-height: auto; padding-top: calc(var(--header-h) + var(--s-5)); }
-  .hero-copy { gap: var(--s-4); }
-  .hero-title { font-size: clamp(3.3rem, 17vw, 5.2rem); }
-  .hero-actions { width: 100%; }
-  .hero-actions .btn { flex: 1 1 100%; }
-  .hero-actions .btn:not(.btn--primary) { flex: 1 1 40%; padding-inline: 12px; }
-  .hero-art { width: min(92%, 420px); margin-top: var(--s-4); }
+@media (max-width: 767.98px) {
+  /* One primary button and a text link, so the working example starts sooner. */
+  .hero-actions .btn--primary { flex: 1 1 100%; }
+  .hero-actions .hero-second { --bd: transparent; min-height: 44px; padding: 0 2px; border-radius: 0; background: none; text-decoration: underline; text-decoration-color: var(--c-violet); text-underline-offset: .3em; }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .hero { min-height: auto; padding-top: calc(var(--header-h) + var(--s-8)); }
+/* Where the stage is its own region, its top edge melts into the copy's background. */
+@media (max-width: 1023.98px) { .hero-stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 22%; z-index: 3; background: linear-gradient(180deg, #07070b, rgba(7, 7, 11, 0)); pointer-events: none; } }
+@media (min-width: 768px) {
+  .hero { padding-top: calc(var(--header-h) + var(--s-7)); gap: var(--s-7); }
   .hero-title { font-size: clamp(4.4rem, 11vw, 7rem); }
-  .hero-art { width: min(70%, 520px); }
+  .hero-stage { height: auto; min-height: 0; aspect-ratio: 16 / 9; --iw: max(100cqw, 177.7778cqh); --ih: max(100cqh, 56.25cqw); }
+  .hero-stage .stage-img { object-position: 74% 71%; }
+  /* The live emblem's square frame, placed where the baked emblem stands in the artwork. */
+  .hero-art { display: block; position: absolute; z-index: 2; pointer-events: none; aspect-ratio: 1 / 1; width: calc(var(--iw) * 0.4925);
+    left: calc((100cqw - var(--iw)) * 0.74 + var(--iw) * 0.4884); top: calc((100cqh - var(--ih)) * 0.71 - var(--ih) * 0.0148); }
 }
 @media (min-width: 1024px) {
-  .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); }
-  .hero-art { width: min(100%, calc(100svh - var(--header-h) - 11rem), 700px); justify-self: center; margin: 0; }
+  /* Tall enough for the whole emblem under the header, never so tall that it crowds the copy. */
+  .hero { min-height: max(min(100svh, 62.5vw), 50.5vw); align-content: center; padding-top: calc(var(--header-h) + var(--s-6)); padding-bottom: var(--s-6); gap: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  .hero-grid { align-self: center; }
+  .hero-copy { gap: var(--s-5); max-width: 52%; }
+  .hero-title { font-size: clamp(3.6rem, 1.4rem + 7.6vw, 9.6rem); }
+  .hero-stage { position: absolute; inset: 0; height: auto; aspect-ratio: auto; }
+  /* An uninterrupted dark field behind the copy; the reflections stay on the plinth. */
+  .hero-stage::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(90deg, rgba(7, 7, 11, .78) 0%, rgba(7, 7, 11, .5) 30%, rgba(7, 7, 11, 0) 54%), linear-gradient(0deg, #09090e 0%, rgba(9, 9, 14, .55) 9%, rgba(9, 9, 14, 0) 22%); }
 }
+@media (min-width: 1024px) and (max-height: 640px) { .hero { align-content: start; } }
+@media (forced-colors: active) { .hero-stage::after, .hero-stage::before { display: none; } }
+
+/* Selected work: one concept project that can be used on the homepage ------------------- */
+.proof { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
+.proof-grid { display: grid; gap: var(--s-7); align-items: center; }
+.proof-copy { display: grid; gap: var(--s-4); justify-items: start; }
+.proof-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.proof-kicker .label { margin: 0; }
+.proof-try { color: var(--c-body); max-width: 34rem; }
+.proof-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-5); padding-top: var(--s-2); }
+html:not(.js) [data-proof-start] { display: none; }
+.proof-note { font-size: var(--fs-small); color: var(--c-faint); max-width: 34rem; }
+.proof-visual { min-width: 0; }
+.proof-poster { margin: 0; display: grid; gap: var(--s-3); }
+.proof-poster img { width: 100%; height: auto; border-radius: var(--r-2); border: 1px solid var(--c-line); background: #0d0d13; }
+.proof-poster figcaption, .proof-demo-tag { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); font-size: var(--fs-small); color: var(--c-muted); }
+.proof-demo { display: grid; gap: var(--s-4); justify-items: center; padding: var(--s-5) var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-2); background: var(--c-surface); }
+.proof-demo[hidden] { display: none; }
+.proof-demo .concept-tag { background: none; color: var(--c-lav); border-color: rgba(199, 174, 255, .45); }
+.proof-demo .phone-frame { width: min(100%, 330px); }
+.proof-demo .phone-frame .screen { aspect-ratio: auto; height: min(600px, 150vw); }
+.proof-fail { color: var(--c-body); text-align: center; }
+@media (max-width: 767.98px) { .proof-actions .btn { flex: 1 1 100%; } }
+@media (min-width: 1024px) { .proof-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-8); } }
+
+/* Optional intro control (footer) */
+.intro-replay { min-height: 32px; padding: 0; border: 0; background: none; color: var(--c-faint); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--c-line-strong); text-underline-offset: .25em; }
+.intro-replay:hover { color: var(--c-text); text-decoration-color: var(--c-violet); }
+html:not(.js) .intro-replay { display: none; }
+@media (pointer: coarse) { .intro-replay { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .intro-replay { display: none; } }
 
 /* Loader ---------------------------------------------------------------------------------
    Emblem (clip rendered from the hero scene) and the wordmark as one centred lockup. --m is the size of
    the emblem's square frame; everything else is a fraction of it, so the pair scales together. */
 .intro { display: none; }
-html.intro-pending .intro { display: block; }
+.intro.is-on { display: block; }
 html.intro-pending .site-header, html.intro-pending main, html.intro-pending .site-footer, html.intro-pending .skip-link { visibility: hidden; }
 .intro { position: fixed; inset: 0; z-index: 90; background: var(--c-bg); overflow: hidden; touch-action: none; transition: opacity 480ms var(--ease-out); }
 .intro.is-leaving { opacity: 0; pointer-events: none; }
@@ -277,9 +300,6 @@ html.intro-pending .site-header, html.intro-pending main, html.intro-pending .si
 .about-art.is-live canvas { opacity: 1; }
 .about-art.is-live img { opacity: 0; transition: opacity 200ms linear 520ms; }
 .about-title .line { display: block; }
-html.js .about-title .line { opacity: 0; transform: translateY(18px); transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out); }
-html.js .about-title .line + .line { transition-delay: 80ms; }
-html.js #about.is-entered .about-title .line { opacity: 1; transform: none; }
 .principle { position: relative; cursor: default; outline-offset: 4px; }
 .principle .n { transition: color 200ms linear; }
 .principle.is-active .n { color: #e3d7ff; text-shadow: 0 0 14px rgba(121, 92, 255, .9); }
@@ -293,7 +313,7 @@ html.js #about.is-entered .about-title .line { opacity: 1; transform: none; }
 html.motion-paused .principle.is-lit::after { animation: none; }
 
 /* Brand statement (scale change after the hero) */
-.statement { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); padding-block: clamp(4rem, 2rem + 6vw, 8rem); overflow: hidden; }
+.statement { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); padding-block: clamp(3rem, 1.5rem + 4vw, 6rem); overflow: hidden; }
 .statement-grid { display: grid; gap: var(--s-6); }
 .statement-title { font-size: clamp(2.6rem, 0.8rem + 7.4vw, 9.5rem); line-height: 0.86; }
 .statement-title em { font-style: normal; color: transparent; -webkit-text-stroke: 1px var(--c-muted); }
@@ -600,9 +620,6 @@ html.js:not(.motion-paused) .sc-stage.is-armed:not(.is-arrived) .dev-phone { opa
 }
 
 /* Closing CTA + enquiry ---------------------------------------------------------------- */
-.closing { position: relative; padding-top: 0; }
-.closing-media { position: relative; height: clamp(260px, 42vw, 620px); overflow: hidden; }
-.closing-media img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
 .process-figure { position: relative; margin: 0 0 clamp(2.5rem, 1.5rem + 3vw, 4.5rem); border-radius: var(--r-2); overflow: hidden; border: 1px solid var(--c-line); background: var(--c-bg); }
 /* The lens film sits over its poster (the original still) inside the same wide frame. The film is 21:9 with
    the five parts across its middle 78 %, so the 15:8 phone frame keeps every element in view at full separation. */
@@ -629,12 +646,13 @@ html.js:not(.motion-paused) .sc-stage.is-armed:not(.is-arrived) .dev-phone { opa
 .timeline.is-synced .t-step h3 { transition: color 300ms linear; color: var(--c-muted); }
 .timeline.is-synced .t-step.is-current h3 { color: var(--c-text); }
 .process-figure figcaption { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--c-line); font: 600 var(--fs-label)/1.3 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
-.closing-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(9,9,14,0) 45%, var(--c-bg) 100%), linear-gradient(90deg, rgba(9,9,14,.7), rgba(9,9,14,0) 55%); }
-.closing-body { position: relative; margin-top: clamp(-9rem, -10vw, -3rem); display: grid; gap: var(--s-5); }
-.closing-title { font-size: clamp(3rem, 1rem + 7vw, 8.5rem); max-width: 12ch; }
-.closing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); padding-top: var(--s-3); }
 
-.enquiry { padding-top: var(--s-8); }
+/* Contact: a flat surface, one strong divider, one heading. */
+.contact { border-top: 1px solid var(--c-line-strong); }
+.contact-head { display: grid; gap: var(--s-4); }
+.contact-title { font-size: clamp(2.6rem, 1rem + 6vw, 7rem); max-width: 14ch; }
+.enquiry { padding-top: var(--s-7); }
+.enquiry-aside .lead { font-size: 1.05rem; color: var(--c-body); }
 .enquiry-grid { display: grid; gap: var(--s-7); }
 .enquiry-aside { display: grid; gap: var(--s-5); align-content: start; }
 .enquiry-aside ol { display: grid; gap: var(--s-4); counter-reset: n; }
@@ -712,23 +730,20 @@ html.js:not(.motion-paused) .sc-stage.is-armed:not(.is-arrived) .dev-phone { opa
 @media (min-width: 768px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } }
 
 /* Reveal motion (progressive: content is visible without JS) ---------------------------- */
-.js .reveal { opacity: 0; transform: translateY(22px); transition: opacity var(--d-slow) var(--ease-out), transform var(--d-slow) var(--ease-out); }
-.js .reveal.is-in { opacity: 1; transform: none; }
-.js .hero-copy > *, .js .hero-meta { opacity: 0; }
-html.js:not(.intro-pending) .hero-copy > *, html.js:not(.intro-pending) .hero-meta { animation: rise 1s var(--ease-out) both; }
-html.js:not(.intro-pending) .hero-copy > *:nth-child(2) { animation-delay: .08s; } html.js:not(.intro-pending) .hero-copy > *:nth-child(3) { animation-delay: .16s; }
-html.js:not(.intro-pending) .hero-copy > *:nth-child(4) { animation-delay: .24s; } html.js:not(.intro-pending) .hero-meta { animation-delay: .34s; }
-.js .hero-art { animation: art-in 1.2s var(--ease-out) both; }
-html.intro-done .hero-art { animation: none; }
-@keyframes art-in { from { opacity: 0; } to { opacity: 1; } }   /* no transform: the canvas measures this box */
+.reveal-on .reveal { opacity: 0; transform: translateY(22px); transition: opacity var(--d-slow) var(--ease-out), transform var(--d-slow) var(--ease-out); }
+.reveal-on .reveal.is-in { opacity: 1; transform: none; }
+/* Hero entrance: a short rise. The copy is never transparent, so it is readable from the first frame. */
+.js .hero-copy > * { animation: hero-rise 420ms var(--ease-out) both; }
+.js .hero-copy > *:nth-child(2) { animation-delay: 40ms; } .js .hero-copy > *:nth-child(3) { animation-delay: 80ms; } .js .hero-copy > *:nth-child(4) { animation-delay: 120ms; }
+@keyframes hero-rise { from { transform: translateY(12px); } to { transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-  .js .reveal { opacity: 1; transform: none; }
+  .reveal-on .reveal { opacity: 1; transform: none; }
   html.js .about-title .line { opacity: 1; transform: none; }
-  .js .hero-copy > *, .js .hero-meta { opacity: 1; }
+  .js .hero-copy > * { animation: none; }
   .orbits g { animation: none !important; }
   .sv-sheet .hero-frame img { transform: none; }
 }
@@ -807,3 +822,41 @@ html.js .ln-wait { opacity: 0; }
 .design-note[hidden] { display: none; }
 .design-note .concept-tag { color: var(--c-lav); border-color: rgba(199, 174, 255, .45); }
 .design-note button { margin-left: auto; background: none; border: 0; padding: 8px 4px; min-height: 44px; font: inherit; font-size: .85rem; cursor: pointer; }
+
+/* ---- Transformation: services lead visual, about decision, process deliverables, selected work ---- */
+/* Service 03: the campaign study fills the 4:3 frame whole; two concept frames sit in its empty corner. */
+.sv-sheet--lead { display: block; padding: 0; background: #06050b; }
+.sv-sheet--lead .hero-frame { position: absolute; inset: 0; border-radius: 0; background: #06050b; }
+.sv-sheet--lead .hero-frame img { object-fit: contain; filter: none; animation: none; transform: none; }
+.sv-sheet--lead .hero-frame figcaption { left: auto; right: 10px; top: auto; bottom: 10px; }
+.sv-sheet--lead figure:not(.hero-frame) { position: absolute; top: 5%; width: 17%; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .8); }
+.sv-sheet--lead figure:nth-of-type(2) { left: 3%; aspect-ratio: 4 / 5; }
+.sv-sheet--lead figure:nth-of-type(3) { left: 22%; aspect-ratio: 4 / 3; }
+.sv-sheet--lead figure:not(.hero-frame) figcaption { font-size: .55rem; left: 4px; top: 4px; padding: 1px 4px; }
+
+.about-figure--study img { aspect-ratio: 4 / 3; }
+.decision { display: grid; gap: var(--s-4); padding: var(--s-5); border: 1px solid var(--c-line); border-left: 2px solid var(--c-violet); border-radius: var(--r-2); background: var(--c-surface); }
+.decision-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.decision-kicker .label { margin: 0; }
+.decision h3 { font-family: var(--f-display); text-transform: uppercase; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.2rem); line-height: 1; color: var(--c-text); }
+.decision dl { display: grid; gap: var(--s-4); margin: 0; }
+.decision dl div { display: grid; gap: var(--s-1); }
+.decision dt { font: 600 var(--fs-label)/1.3 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-violet-ink); }
+.decision dd { margin: 0; color: var(--c-body); max-width: 40rem; }
+.decision .arrow-link { justify-self: start; }
+@media (min-width: 768px) { .decision dl div { grid-template-columns: 10.5rem 1fr; gap: var(--s-4); } }
+
+.t-step .t-out { margin-top: var(--s-2); color: var(--c-text); font-weight: 500; }
+.t-step .t-out span { display: block; font: 600 var(--fs-label)/1.4 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-violet-ink); }
+
+.proof .h2 { font-size: clamp(2.1rem, 1.3rem + 2.7vw, 3.8rem); max-width: 16ch; }
+.proof .proof-demo .concept-tag { background: none; color: var(--c-lav); border-color: rgba(199, 174, 255, .45); }
+.proof-demo .phone-frame .screen { height: min(690px, 168vw); }
+
+.sv-sheet--lead .hero-frame figcaption { display: none; }
+#svc-creative .service-visual .note { right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.case-shot { margin: var(--s-7) 0 0; }
+.case-shot img { width: 100%; height: auto; border-radius: var(--r-2); border: 1px solid rgba(127, 127, 127, .25); }
+.case-shot figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-3); font-size: var(--fs-small); color: var(--p-muted); }
+.pv-all { margin: calc(-1 * var(--s-3)) 0 var(--s-5); min-height: 44px; font-weight: 600; }
+@media (forced-colors: active) { .hero-title .line--accent { -webkit-text-fill-color: currentColor; background: none; } }

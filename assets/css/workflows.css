@@ -118,3 +118,14 @@ html.motion-paused .wf-edge.is-run, html.motion-paused .wf-dot.is-run, html.moti
 .wf-art { margin: 0 0 var(--s-6); border-radius: 20px; overflow: hidden; border: 1px solid var(--c-line-strong); background: #100e16; max-width: 940px; margin-inline: auto; aspect-ratio: 840 / 480; }
 .wf-art img { display: block; width: 100%; height: auto; }
 @media (min-width: 1200px) { .wf-art { max-width: 1040px; } }
+
+/* Featured workflow at the catalogue opening */
+.wf-feature { display: grid; gap: var(--s-5); margin-bottom: var(--s-6); padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-2); background: var(--c-surface); color: inherit; text-decoration: none; transition: border-color 200ms linear; }
+.wf-feature:hover, .wf-feature:focus-visible { border-color: var(--c-violet); }
+.wf-feature img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: calc(var(--r-2) - 4px); }
+.wf-feature-copy { display: grid; gap: var(--s-3); align-content: center; }
+.wf-feature-copy b { font: 600 clamp(1.8rem, 1.3rem + 1.6vw, 2.8rem)/1 var(--f-display); text-transform: uppercase; color: var(--c-text); }
+.wf-feature-line { color: var(--c-muted); max-width: 36rem; }
+.wf-feature-note { font-size: .78rem; color: var(--c-faint); }
+.wf-feature .arrow-link { justify-self: start; }
+@media (min-width: 768px) { .wf-feature { grid-template-columns: minmax(0, 420px) 1fr; gap: var(--s-6); align-items: center; } }

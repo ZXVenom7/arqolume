@@ -27,28 +27,13 @@
   <link rel="preload" href="assets/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/geist-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/site.css">
-  <link rel="preload" as="image" href="assets/video/arqolume-loader-first-720.webp" imagesrcset="assets/video/arqolume-loader-first-480.webp 480w, assets/video/arqolume-loader-first-720.webp 720w" imagesizes="(min-width: 768px) 270px, 28vw" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/hero/emblem-on-plinth-portrait-720.webp" media="(max-width: 767.98px)">
+  <link rel="preload" as="image" href="assets/img/hero/emblem-on-plinth-1600.webp" imagesrcset="assets/img/hero/emblem-on-plinth-960.webp 960w, assets/img/hero/emblem-on-plinth-1600.webp 1600w" imagesizes="100vw" media="(min-width: 768px)" fetchpriority="high">
   <script>
-  /* Boot: runs before first paint. Decides whether this visit gets the intro loading screen. */
+  /* Boot: runs before first paint. The page is never held back: the intro film plays only on request. */
   (function () {
     var d = document.documentElement; d.classList.add('js');
     if (location.protocol === 'file:') document.write('<link rel="stylesheet" href="assets/css/fonts-embedded.css">');
-    try {
-      var seen = sessionStorage.getItem('arq-intro-seen') === '1';
-      var deep = !!location.hash || /[?&]service=/.test(location.search);
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var save = navigator.connection && navigator.connection.saveData;
-      if (!seen && !deep && !reduce && !save && 'IntersectionObserver' in window) {
-        d.classList.add('intro-pending');
-        // Fail-safe independent of any media event: the page is always released within 6 s.
-        window.__arqIntroFailsafe = setTimeout(function () {
-          if (window.__arqReleaseIntro) return window.__arqReleaseIntro();
-          d.classList.remove('intro-pending'); d.classList.add('intro-done');
-          var ov = document.getElementById('intro-screen'); if (ov) ov.parentNode.removeChild(ov);
-          try { document.dispatchEvent(new CustomEvent('arq:intro-done')); } catch (e) {}
-        }, 6000);
-      }
-    } catch (e) {}
   })();
   </script>
   <script type="application/ld+json">
@@ -58,20 +43,20 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- INTRO LOADING SCREEN — plays once per tab; skipped for repeat visits, deep links, reduced motion -->
-  <div class="intro" id="intro-screen" role="region" aria-label="ARQOLUME intro">
+  <!-- INTRO FILM: optional. Played only from the "Play intro" control in the footer; Skip and Esc end it. -->
+  <div class="intro" id="intro-screen" role="region" aria-label="ARQOLUME intro" hidden>
     <div class="intro-lockup">
       <div class="intro-mark">
         <div class="intro-emblem">
-          <img class="intro-poster" src="assets/video/arqolume-loader-first-720.webp" srcset="assets/video/arqolume-loader-first-480.webp 480w, assets/video/arqolume-loader-first-720.webp 720w" sizes="(min-width: 768px) 270px, 28vw" width="720" height="720" alt="">
-          <video class="intro-video" muted playsinline preload="auto" aria-hidden="true" tabindex="-1">
+          <img class="intro-poster" loading="lazy" src="assets/video/arqolume-loader-first-720.webp" srcset="assets/video/arqolume-loader-first-480.webp 480w, assets/video/arqolume-loader-first-720.webp 720w" sizes="(min-width: 768px) 270px, 28vw" width="720" height="720" alt="">
+          <video class="intro-video" muted playsinline preload="none" aria-hidden="true" tabindex="-1">
             <source src="assets/video/arqolume-loader-720.webm" type="video/webm" media="(min-width: 768px)">
             <source src="assets/video/arqolume-loader-720.mp4" type="video/mp4" media="(min-width: 768px)">
             <source src="assets/video/arqolume-loader-480.webm" type="video/webm">
             <source src="assets/video/arqolume-loader-480.mp4" type="video/mp4">
           </video>
         </div>
-        <img class="intro-rest" src="assets/img/hero/emblem-rest-1440.webp" srcset="assets/img/hero/emblem-rest-760.webp 760w, assets/img/hero/emblem-rest-1440.webp 1440w" sizes="(min-width: 1024px) 46vw, (min-width: 768px) 70vw, 92vw" width="1440" height="1440" alt="">
+        <img class="intro-rest" loading="lazy" src="assets/img/hero/emblem-rest-1440.webp" srcset="assets/img/hero/emblem-rest-760.webp 760w, assets/img/hero/emblem-rest-1440.webp 1440w" sizes="(min-width: 1024px) 46vw, (min-width: 768px) 70vw, 92vw" width="1440" height="1440" alt="">
         <span class="intro-ground" aria-hidden="true"><i class="intro-glow"></i><i class="intro-ripple"></i></span>
       </div>
       <img class="intro-word" src="assets/img/brand/arqolume-wordmark-dark.svg" alt="ARQOLUME" width="417" height="88">
@@ -125,64 +110,52 @@
   </div>
 
   <main id="main">
-    <!-- HERO ======================================================================== -->
+    <!-- HERO ========================================================================
+         Copy comes first in the document and paints without any script. The stage is the emblem on its
+         plinth: a region below the copy on small screens, the hero's background from 1024px. -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-bg" aria-hidden="true">
-        <picture>
-          <source media="(min-width: 1024px)" srcset="assets/img/hero/backdrop-wide-1600.webp" width="1600" height="1000">
-          <source media="(min-width: 600px)" srcset="assets/img/hero/backdrop-tablet-1152.webp" width="1152" height="1715">
-          <img src="assets/img/hero/backdrop-tall-780.webp" width="780" height="2074" alt="" decoding="async">
-        </picture>
-      </div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow"><span aria-hidden="true">◆</span> Independent AI-powered digital studio</p>
           <h1 class="display hero-title" id="hero-title"><span class="line">We build</span> <span class="line line--accent">what's next.</span></h1>
-          <p class="lead hero-sub">Where intelligent technology meets extraordinary design. <span>Websites, AI workflows and interactive 3D experiences.</span></p>
+          <p class="lead hero-sub">We build websites, automate the work behind them and create interactive 3D experiences.</p>
           <div class="hero-actions">
             <a class="btn btn--primary btn--lg" href="#enquiry">Start a Project <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
-            <a class="btn btn--lg" href="design-studio/index.html">Explore Design Studio</a>
-            <a class="btn btn--lg" href="work/index.html">Explore Our Work</a>
+            <a class="btn btn--lg hero-second" href="work/index.html">Explore Our Work</a>
           </div>
         </div>
-
-        <div class="hero-art" data-emblem="assets/js/emblem.js" data-three="assets/vendor/three.min.js">
-          <div class="dot-field" aria-hidden="true"></div>
-          <img class="art-layer" src="assets/img/hero/emblem-rest-1440.webp" srcset="assets/img/hero/emblem-rest-760.webp 760w, assets/img/hero/emblem-rest-1440.webp 1440w" sizes="(min-width: 1024px) 46vw, (min-width: 768px) 70vw, 92vw" width="1440" height="1440" alt="The ARQOLUME emblem: two silver uprights split at the top, with a violet sphere suspended between them" fetchpriority="high" decoding="async">
-        </div>
       </div>
-      <div class="wrap">
-        <ul class="hero-meta" aria-label="What we build">
-          <li>Websites</li><li>AI automation</li><li>Campaigns</li><li>Brand identity</li><li>3D experiences</li>
-        </ul>
+      <div class="hero-stage">
+        <picture class="hero-poster">
+          <source media="(max-width: 767.98px)" srcset="assets/img/hero/emblem-on-plinth-portrait-720.webp" width="720" height="900">
+          <img class="stage-img" src="assets/img/hero/emblem-on-plinth-1600.webp" srcset="assets/img/hero/emblem-on-plinth-960.webp 960w, assets/img/hero/emblem-on-plinth-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="The ARQOLUME emblem on a machined plinth: two silver uprights split at the crown, with a violet sphere suspended between them" fetchpriority="high" decoding="async">
+        </picture>
+        <div class="hero-art" aria-hidden="true" data-emblem="assets/js/emblem.js" data-three="assets/vendor/three.min.js" data-stage="assets/img/hero/empty-emblem-stage-1600.webp" data-stage-small="assets/img/hero/empty-emblem-stage-960.webp"></div>
       </div>
     </section>
     <script>
-    /* Loader controller (inline so it starts before the rest of the page loads).
-       Timeline, driven by the clip's own clock: spin 0.15-0.95 s, hop 0.95-1.2 s, contact at 1.2 s (ripple),
-       short hold, then the emblem travels to the hero emblem's place (or a plain crossfade when that is
-       off-screen). Any skip, error or stall releases the page at once and cancels what was pending. */
+    /* Intro film controller (inline, tiny). The film is optional: it plays when the visitor presses
+       "Play intro", never on its own. Timeline, driven by the clip's clock: spin, hop, contact (ripple),
+       then the emblem travels to the hero emblem's place (or a plain crossfade when that is off-screen).
+       Skip, Esc, any tap or scroll, an error or a stall end it at once. */
     (function () {
       var d = document.documentElement, ov = document.getElementById('intro-screen');
       if (!ov) return;
-      if (!d.classList.contains('intro-pending')) { ov.parentNode.removeChild(ov); return; }
       var v = ov.querySelector('video'), mark = ov.querySelector('.intro-mark'), art = document.querySelector('.hero-art');
-      var HOP = 0.93, LAND = 1.2, done = false, flying = false, watching = false, raf = 0, timers = [];
-      try { sessionStorage.setItem('arq-intro-seen', '1'); } catch (e) {}
+      var HOP = 0.93, LAND = 1.2, done = true, flying = false, watching = false, raf = 0, timers = [], opener = null;
       function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
       function release(why) {
         if (done) return; done = true;
         why = typeof why === 'string' ? why : 'failsafe';
         window.__arqIntroReason = why;
-        clearTimeout(window.__arqIntroFailsafe); timers.forEach(clearTimeout); cancelAnimationFrame(raf);
-        var hadFocus = ov.contains(document.activeElement);
+        timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
         if (why !== 'handoff') ov.classList.add('is-skipped');
         ov.classList.add('is-leaving');
-        d.classList.remove('intro-pending'); d.classList.add('intro-done');
+        d.classList.remove('intro-pending');
         document.removeEventListener('keydown', onKey, true);
         try { v.pause(); } catch (e) {}
-        if (hadFocus) { var m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus({ preventScroll: true }); }
-        setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, why === 'handoff' ? 540 : 200);
+        if (opener) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
+        setTimeout(function () { if (!done) return; ov.hidden = true; ov.className = 'intro'; mark.style.transform = ''; }, why === 'handoff' ? 540 : 200);
         document.dispatchEvent(new CustomEvent('arq:intro-done', { detail: { reason: why } }));
       }
       window.__arqReleaseIntro = release;
@@ -205,8 +178,6 @@
         mark.style.transform = 'translate(' + (t.x - (m.left + m.width * 0.4993)).toFixed(1) + 'px,' + (t.y - (m.top + m.height * 0.9389)).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
         later(function () { release('handoff'); }, 660);
       }
-      // Follows the clip's own clock (per presented video frame where the browser offers it), so the
-      // contact light and ripple fire on the frame the feet touch down. Reads no layout.
       var perFrame = 'requestVideoFrameCallback' in v;
       function watch(now, meta) {
         if (done) return;
@@ -215,23 +186,72 @@
         if (t >= HOP) ov.classList.add('is-hop');
         if (perFrame) v.requestVideoFrameCallback(watch); else raf = requestAnimationFrame(watch);
       }
-      function onKey(e) { if (e.key === 'Escape' || ((e.key === 'Enter' || e.key === ' ') && e.target === document.body)) { e.preventDefault(); release('skip'); } }
-      document.addEventListener('keydown', onKey, true);
+      function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); release('skip'); } }
       ov.querySelector('.intro-skip').addEventListener('click', function () { release('skip'); });
       ov.addEventListener('pointerdown', function (e) { if (!e.target.closest('.intro-skip')) release('skip'); });
       ov.addEventListener('wheel', function (e) { e.preventDefault(); release('skip'); }, { passive: false });
       ov.addEventListener('touchmove', function (e) { e.preventDefault(); release('skip'); }, { passive: false });
-      // Media: hand over at the end, release at once on any error; the clip never holds the page hostage.
       v.addEventListener('ended', handoff);
       v.addEventListener('error', function () { release('error'); });
       var srcs = v.querySelectorAll('source'); srcs[srcs.length - 1].addEventListener('error', function () { release('error'); });
-      v.addEventListener('playing', function () { ov.classList.add('is-playing'); if (!watching) { watching = true; watch(); } });
-      later(function () { release('cap'); }, 4200);   // 1.8 s clip + travel + headroom, whatever the media does
-      var p; try { p = v.play(); } catch (e) { release('error'); }
-      if (p && p.catch) p.catch(function () { release('autoplay'); });   // autoplay refused: straight to the page
-      later(function () { if (v.currentTime === 0 || v.readyState < 2) release('stalled'); }, 1400);
+      v.addEventListener('playing', function () { if (done) return; ov.classList.add('is-playing'); if (!watching) { watching = true; watch(); } });
+      function play(btn) {
+        if (!done) return;
+        done = false; flying = false; watching = false; opener = btn || null;
+        window.scrollTo(0, 0);
+        mark.style.transform = ''; ov.className = 'intro is-on'; ov.hidden = false;
+        d.classList.add('intro-pending');
+        document.addEventListener('keydown', onKey, true);
+        try { ov.querySelector('.intro-skip').focus({ preventScroll: true }); } catch (e) {}
+        later(function () { release('cap'); }, 6000);   // 1.8 s clip + travel + time to fetch it, whatever the media does
+        try { v.currentTime = 0; } catch (e) {}
+        var p; try { p = v.play(); } catch (e) { return release('error'); }
+        if (p && p.catch) p.catch(function () { release('autoplay'); });
+        later(function () { if (v.currentTime === 0 || v.readyState < 2) release('stalled'); }, 3200);
+      }
+      window.__arqPlayIntro = play;
+      document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-intro-replay]'); if (b) play(b); });
     })();
     </script>
+
+    <!-- SELECTED WORK: one working concept project, straight after the hero ============ -->
+    <section class="section proof" id="proof" aria-labelledby="proof-title">
+      <div class="wrap proof-grid">
+        <div class="proof-copy">
+          <p class="proof-kicker"><span class="label">Selected work</span> <span class="concept-tag">Concept project</span></p>
+          <h2 class="h2" id="proof-title">Choose a treatment. See only the times that fit.</h2>
+          <p class="lead">Maison Aurèle is our concept website for a fictional salon. Its booking flow asks for the treatment first, then offers only the start times long enough for it.</p>
+          <p class="proof-try">Try it: compare the two-hour Aurèle ritual with the 30-minute brow sculpt.</p>
+          <div class="proof-actions">
+            <button class="btn btn--primary" type="button" data-proof-start aria-expanded="false" aria-controls="proof-demo">Try the booking demo</button>
+            <a class="arrow-link" href="work/maison-aurele/index.html">Read the case study <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+            <a class="arrow-link" href="work/maison-aurele/demo/index.html">Open the full demo site <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+          </div>
+          <p class="proof-note">Fictional business. Prices, hours and availability are invented; nothing is booked, saved or sent.</p>
+        </div>
+        <div class="proof-visual">
+          <figure class="proof-poster" data-proof-poster>
+            <img src="assets/img/work/maison-aurele-device-study-1200.webp" srcset="assets/img/work/maison-aurele-device-study-600.webp 600w, assets/img/work/maison-aurele-device-study-1200.webp 1200w" sizes="(min-width: 1024px) 54vw, 100vw" width="1200" height="800" alt="The Maison Aurèle concept website on a desktop and a phone screen, each showing the treatment list beside the headline “Calm, considered care, booked in a minute”" loading="lazy" decoding="async">
+            <figcaption><span class="concept-tag">Concept project</span> Maison Aurèle, desktop and phone screens</figcaption>
+          </figure>
+          <div class="proof-demo p-aurele" id="proof-demo" data-proof-demo hidden>
+            <p class="proof-demo-tag"><span class="concept-tag">Concept project</span> Live demo · nothing is booked or sent</p>
+            <div class="phone-frame">
+              <div class="screen">
+                <div class="bk" data-demo="booking" aria-label="Maison Aurèle booking demo" role="group">
+                  <div class="bk-top">Maison Aurèle <small>Book</small></div>
+                  <div class="bk-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  <p class="visually-hidden bk-live" aria-live="polite"></p>
+                  <div class="bk-body" tabindex="-1"></div>
+                  <div class="bk-foot"><button class="bk-back" type="button">Back</button><button class="bk-next" type="button" disabled>Choose a day</button></div>
+                </div>
+              </div>
+            </div>
+            <p class="proof-fail" data-proof-fail hidden>The demo could not be loaded. <a class="text-link" href="work/maison-aurele/demo/index.html">Open the full demo site</a> instead.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- BRAND STATEMENT ============================================================= -->
     <section class="statement" id="intro" aria-labelledby="statement-title">
@@ -312,12 +332,12 @@
             </button></h3>
             <div class="service-panel" id="svc-creative" role="region" aria-labelledby="svc-creative-btn" hidden>
               <div class="service-visual">
-                <div class="sv-sheet">
-                  <figure class="hero-frame"><img src="assets/img/services/frame-workshop.webp" width="900" height="900" alt="AI-assisted image: hands saddle-stitching leather at a workbench" loading="lazy" decoding="async"><figcaption>F-04</figcaption><span class="frame-mark" aria-hidden="true">Motion test</span></figure>
+                <div class="sv-sheet sv-sheet--lead">
+                  <figure class="hero-frame"><img src="assets/img/services/campaign-foil-study-1200.webp" srcset="assets/img/services/campaign-foil-study-640.webp 640w, assets/img/services/campaign-foil-study-1200.webp 1200w" sizes="(min-width: 1024px) 50vw, 92vw" width="1200" height="900" alt="AI-generated campaign study: a sheet of crumpled silver foil twisting up from a violet-lit glass plinth" loading="lazy" decoding="async"><figcaption>Campaign study</figcaption></figure>
                   <figure><img src="assets/img/services/frame-salon.webp" width="520" height="650" alt="AI-assisted image: a calm salon studio with an ivory chair" loading="lazy" decoding="async"><figcaption>F-01</figcaption></figure>
                   <figure><img src="assets/img/services/frame-interior.webp" width="520" height="392" alt="AI-assisted image: living room overlooking the sea at golden hour" loading="lazy" decoding="async"><figcaption>F-02</figcaption></figure>
                 </div>
-                <span class="note">AI-assisted frames from ARQOLUME concept work</span>
+                <span class="note">AI-generated campaign study, with frames from our concept work</span>
               </div>
               <div class="service-detail">
                 <p>Campaign imagery and motion produced with AI and finished by hand — art-directed to your brand, with clear labelling and no generic stock look.</p>
@@ -394,19 +414,19 @@
         <h2 class="visually-hidden" id="paths-title">See the work, the designs and the workflows</h2>
         <div class="paths-grid">
           <a class="path-card reveal" href="work/index.html">
-            <span class="label">Our Work</span>
-            <b>Four concept projects you can use.</b>
+            <span class="label">Our Work · working projects</span>
+            <b>Four concept projects built by us.</b>
             <span class="path-line">Working demo sites inside a laptop and a phone, each with a case study.</span>
             <span class="arrow-link">Explore Our Work <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
           </a>
           <a class="path-card reveal" href="design-studio/index.html">
-            <span class="label">Design Studio</span>
-            <b>Sixty designs to try on real devices.</b>
-            <span class="path-line">Browse 40 website and 20 app concepts, pick one, use it, then ask us to build it.</span>
+            <span class="label">Design Studio · design references</span>
+            <b>Sixty sites and apps we admire, each with our own study.</b>
+            <span class="path-line">40 websites and 20 apps by other companies, credited and linked. Each has an original ARQOLUME study you can use on a laptop and a phone, then ask us to build yours.</span>
             <span class="arrow-link">Explore Design Studio <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
           </a>
           <a class="path-card reveal" href="workflows/index.html">
-            <span class="label">Workflows</span>
+            <span class="label">Workflows · workflow designs</span>
             <b>Forty automations, drawn step by step.</b>
             <span class="path-line">AI agents, document chatbots, support, sales and reporting flows. Watch one run, then ask us to build it.</span>
             <span class="arrow-link">Explore Workflows <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
@@ -418,19 +438,24 @@
     <!-- ABOUT ======================================================================= -->
     <section class="section" id="about" aria-labelledby="about-title">
       <div class="wrap about-grid">
-        <figure class="about-figure">
-          <div class="about-art"><img src="assets/img/about/emblem-side-960.webp" srcset="assets/img/about/emblem-side-480.webp 480w, assets/img/about/emblem-side-960.webp 960w" sizes="(min-width: 1024px) 36vw, 100vw" width="960" height="1200" alt="The ARQOLUME emblem seen from a low side angle: two machined silver uprights and a violet sphere" loading="lazy" decoding="async"></div>
-          <figcaption>The ARQOLUME emblem, rendered in the same real-time scene as the homepage.</figcaption>
+        <figure class="about-figure about-figure--study">
+          <img src="assets/img/about/studio-material-proofs-1200.webp" srcset="assets/img/about/studio-material-proofs-640.webp 640w, assets/img/about/studio-material-proofs-1200.webp 1200w" sizes="(min-width: 1024px) 38vw, 100vw" width="1200" height="900" alt="Material study: a frosted violet glass tile resting on a brushed aluminium plate and a dark stone plate" loading="lazy" decoding="async">
+          <figcaption>Material study: frosted glass, brushed aluminium and dark stone, the finishes behind the studio's visuals. AI-generated image.</figcaption>
         </figure>
         <div class="about-copy">
           <p class="label">About</p>
           <h2 class="h2 about-title" id="about-title"><span class="line">Not just digital.</span> <span class="line">Intentional.</span></h2>
-          <p class="lead">We believe great digital experiences are built where creativity, technology, and strategy intersect. Every project is an opportunity to challenge expectations and create something meaningful.</p>
-          <ul class="principles">
-            <li class="principle reveal" tabindex="0" data-value="v1"><span class="n">01</span><h3>Creative Excellence</h3><p>Every detail matters. We prioritize aesthetics, usability, and originality.</p></li>
-            <li class="principle reveal" tabindex="0" data-value="v2"><span class="n">02</span><h3>Intelligent Innovation</h3><p>We leverage modern technologies and AI to create smarter digital solutions.</p></li>
-            <li class="principle reveal" tabindex="0" data-value="v3"><span class="n">03</span><h3>Purposeful Execution</h3><p>Every project is built around the client's objectives, audience, and vision.</p></li>
-          </ul>
+          <p class="lead">ARQOLUME is an independent studio. We start from what a visitor needs to do, design for the phone first, label anything fictional or AI-assisted, and keep a person in control of every automated decision that matters.</p>
+          <div class="decision">
+            <p class="decision-kicker"><span class="label">One decision, shown</span> <span class="concept-tag">Concept project</span></p>
+            <h3>Maison Aurèle: only offer times the treatment fits.</h3>
+            <dl>
+              <div><dt>The problem</dt><dd>Most salon sites hand booking to a calendar that shows every slot, including ones too short for the treatment a guest wants.</dd></div>
+              <div><dt>What we decided</dt><dd>The guest chooses the treatment first, so only start times long enough for it are offered. Taken times stay visible but disabled, so the day still reads honestly.</dd></div>
+              <div><dt>How to check it</dt><dd>Use the booking flow yourself: pick the two-hour ritual, then the 30-minute brow sculpt, and compare the times offered.</dd></div>
+            </dl>
+            <a class="arrow-link" href="work/maison-aurele/index.html">Read the Maison Aurèle case study <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
@@ -457,34 +482,25 @@
           <figcaption>Every layer separated, considered, then put back together.</figcaption>
         </figure>
         <ol class="timeline">
-          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">01</span><h3>Discovery</h3><p>We understand your business, goals, audience, and vision.</p></li>
-          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">02</span><h3>Strategy &amp; Design</h3><p>We develop the creative direction, structure, and visual experience.</p></li>
-          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">03</span><h3>Development</h3><p>We transform the concept into a functional, polished digital product.</p></li>
-          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">04</span><h3>Launch &amp; Beyond</h3><p>We deliver, optimize, and help your business move forward.</p></li>
+          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">01</span><h3>Discovery</h3><p>We understand your business, goals, audience, and vision.</p><p class="t-out"><span>You receive</span> A discovery brief</p></li>
+          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">02</span><h3>Strategy &amp; Design</h3><p>We develop the creative direction, structure, and visual experience.</p><p class="t-out"><span>You receive</span> A prototype to approve</p></li>
+          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">03</span><h3>Development</h3><p>We transform the concept into a functional, polished digital product.</p><p class="t-out"><span>You receive</span> The working build</p></li>
+          <li class="t-step reveal"><span class="t-dot" aria-hidden="true">04</span><h3>Launch &amp; Beyond</h3><p>We deliver, optimize, and help your business move forward.</p><p class="t-out"><span>You receive</span> Handover notes</p></li>
         </ol>
       </div>
     </section>
 
-    <!-- CLOSING CTA ================================================================= -->
-    <section class="section closing" id="contact" aria-labelledby="closing-title">
-      <div class="closing-media">
-        <img src="assets/img/about/emblem-arch-1672.webp" srcset="assets/img/about/emblem-arch-900.webp 900w, assets/img/about/emblem-arch-1672.webp 1672w" sizes="100vw" width="1672" height="941" alt="" loading="lazy" decoding="async">
-      </div>
-      <div class="wrap closing-body">
+    <!-- CONTACT: one heading, then the form. #contact lands on the heading, #enquiry on the form. -->
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-head">
         <p class="label label--violet">Contact</p>
-        <h2 class="display closing-title reveal" id="closing-title">Your next big idea starts here.</h2>
-        <p class="lead reveal">Have an ambitious project in mind? Let's turn your vision into something extraordinary.</p>
-        <div class="closing-actions">
-          <a class="btn btn--primary" href="#enquiry">Start Your Project <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
-          <span class="muted">Have a question? <a class="text-link" href="mailto:hello@arqolume.com?subject=Question%20for%20ARQOLUME" data-talk-link>Let's talk.</a></span>
-        </div>
+        <h2 class="display contact-title" id="contact-title">What are you trying to build?</h2>
       </div>
 
       <div class="wrap enquiry" id="enquiry">
         <div class="enquiry-grid">
           <div class="enquiry-aside">
-            <h2 class="h3">Tell us about your project</h2>
-            <p class="muted">A few details help us reply with something useful rather than a generic quote.</p>
+            <p class="lead">A few details help us reply with something useful rather than a generic quote.</p>
             <ol>
               <li>We read every enquiry personally.</li>
               <li>We reply with questions or a short call proposal.</li>
@@ -599,6 +615,7 @@
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> ARQOLUME. All rights reserved.</span>
         <span>Concept projects are fictional and labelled as such.</span>
+        <button class="intro-replay" type="button" data-intro-replay>Play intro</button>
       </div>
     </div>
   </footer>
