@@ -158,7 +158,7 @@
   try { var sv = JSON.parse(sessionStorage.getItem('arq-workflows') || 'null'); if (sv && (sv.filter === 'all' || CAT[sv.filter])) state.filter = sv.filter; } catch (e) {}
   function persist() { try { sessionStorage.setItem('arq-workflows', JSON.stringify(state)); } catch (e) {} }
   var filtersEl = browse.querySelector('[data-wf-filters]'), countEl = browse.querySelector('[data-wf-count]'), grid = browse.querySelector('[data-wf-grid]');
-  var cards = {}, HOVER_WAIT = 90;
+  var cards = {}, HOVER_WAIT = 90, opener = null;      // opener: the control that opened the detail view, so Back can return focus to it
 
   [['all', 'All workflows']].concat(D.cats).forEach(function (c) {
     var n = c[0] === 'all' ? D.list.length : D.list.filter(function (w) { return w.cat === c[0]; }).length;
@@ -176,20 +176,17 @@
   var fadeQ = 0;      // measured in the next frame, so no layout is forced while the page is still being built
   function fadeSoon() { if (!fadeQ) fadeQ = requestAnimationFrame(function () { fadeQ = 0; fadeEdges(); }); }
   filtersEl.addEventListener('scroll', fadeSoon, { passive: true }); window.addEventListener('resize', fadeSoon); fadeSoon();
-  var leadSeen = {};
   D.list.forEach(function (w) {
     var card = el('article', 'wf-card'); card.setAttribute('data-slug', w.slug); card.setAttribute('data-cat', w.cat);
-    if (!leadSeen[w.cat]) { leadSeen[w.cat] = 1; card.classList.add('is-lead'); }      // the first design of each category is wider in the "All workflows" view
     var b = el('a', 'wf-open',
       '<span class="wf-poster"><img src="../assets/img/workflows/' + pad2(w.n) + '.svg" width="840" height="480" alt="" loading="lazy" decoding="async"></span>' +
       '<span class="wf-mini" data-mini></span>' +
       '<span class="wf-meta"><span class="wf-num">' + pad2(w.n) + ' <i>' + esc(CAT[w.cat]) + '</i></span><b class="wf-task">' + esc(w.task) + '</b><span class="wf-sub"><i>Workflow design</i> <span class="wf-name">' + esc(w.name) + '</span></span>' +
-      '<span class="wf-benefit"><i>Expected benefit</i>' + esc(w.benefit) + '</span>' +
       '<span class="wf-io"><span><i>Starts with</i>' + esc(w.trigger) + '</span><span><i>Ends with</i>' + esc(w.outcome) + '</span></span>' +
       '<span class="wf-cue">Watch it run <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span>');
     b.href = '#workflow=' + w.slug;
     b.setAttribute('aria-label', 'Workflow ' + w.n + ': ' + w.task + '. Design name: ' + w.name + '. ' + CAT[w.cat] + '. Open details');
-    b.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); open(w.slug, { push: true }); });
+    b.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); opener = b; open(w.slug, { push: true }); });
     card.appendChild(b); grid.appendChild(card);
     var c = cards[w.slug] = { card: card, btn: b, host: b.querySelector('[data-mini]'), poster: b.querySelector('.wf-poster'), ctl: null, art: null, w: w, seen: false,
       on: false, hover: false, focus: false, spot: false, near: false, hv: 0 };
@@ -284,16 +281,42 @@
   if (fineQ.addEventListener) fineQ.addEventListener('change', galleryChanged);
   spotPlan();
   function visible() { return D.list.filter(function (w) { return state.filter === 'all' || w.cat === state.filter; }); }
+  /* Phones: the first 8 cards of the current filter, then a button that shows the rest. Filtering starts over at 8. */
+  var phoneQ = window.matchMedia('(max-width: 767.98px)'), PAGE = 8, expanded = false;
+  var more = el('div', 'wf-more', '<button class="btn" type="button" data-wf-more></button>'), moreBtn = more.firstChild;
+  more.hidden = true; grid.parentNode.insertBefore(more, grid.nextSibling);
+  function limit() { return phoneQ.matches && !expanded ? PAGE : Infinity; }
   function applyFilter() {
     [].slice.call(filtersEl.children).forEach(function (b) { var on = b.getAttribute('data-filter') === state.filter; b.setAttribute('aria-pressed', String(on)); if (on && state.filter !== 'all' && filtersEl.scrollWidth > filtersEl.clientWidth) filtersEl.scrollLeft = Math.max(0, b.offsetLeft - (filtersEl.clientWidth - b.offsetWidth) / 2); });
     fadeSoon();
-    var n = 0, flipEls = window.ArqFlip && !browse.hidden ? Object.keys(cards).map(function (k) { return cards[k].card; }) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
-    grid.classList.toggle('is-all', state.filter === 'all');      // set between the FLIP snapshot and the move, like the hidden flags
-    for (var s2 in cards) { var on = state.filter === 'all' || cards[s2].w.cat === state.filter; cards[s2].card.hidden = !on; if (on) n++; }
-    countEl.textContent = state.filter === 'all' ? 'Showing all ' + n + ' workflows' : 'Showing ' + n + ' ' + CAT[state.filter] + (n === 1 ? ' workflow' : ' workflows');
+    var flipEls = window.ArqFlip && !browse.hidden ? Object.keys(cards).map(function (k) { return cards[k].card; }) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
+    var lim = limit(), n = 0, shown = 0, firstNew = null;
+    D.list.forEach(function (w) {
+      var c2 = cards[w.slug], inF = state.filter === 'all' || w.cat === state.filter, on = inF && n < lim;
+      if (inF) n++;
+      if (on) shown++;
+      c2.card.hidden = !on;
+    });
+    var kindWord = state.filter === 'all' ? '' : CAT[state.filter] + ' ';
+    countEl.textContent = shown === n ? (state.filter === 'all' ? 'Showing all ' + n + ' workflows' : 'Showing ' + n + ' ' + kindWord + (n === 1 ? 'workflow' : 'workflows')) : 'Showing ' + shown + ' of ' + n + ' ' + kindWord + 'workflows';
+    more.hidden = shown >= n; moreBtn.textContent = 'Show all ' + n + ' ' + kindWord + 'workflows';
     if (flipEls) window.ArqFlip.play(flipEls, flipWas);
   }
-  function setFilter(f) { state.filter = f; persist(); applyFilter(); galleryChanged(); }
+  function setFilter(f) { state.filter = f; expanded = false; persist(); applyFilter(); galleryChanged(); }
+  moreBtn.addEventListener('click', function () {
+    var before = Object.keys(cards).filter(function (k) { return !cards[k].card.hidden; });
+    expanded = true; applyFilter(); galleryChanged();
+    var first = D.list.filter(function (w) { return before.indexOf(w.slug) === -1 && !cards[w.slug].card.hidden; })[0];
+    if (first) cards[first.slug].btn.focus();      // the button has gone: focus moves to the first card that just appeared
+  });
+  if (phoneQ.addEventListener) phoneQ.addEventListener('change', function () { applyFilter(); galleryChanged(); });
+  /* make sure one card is on screen (a filter or a page of 8 may be hiding it), e.g. when Back returns to it */
+  function reveal(c) {
+    if (!c.card.hidden) return;
+    if (state.filter !== 'all' && c.w.cat !== state.filter) { state.filter = c.w.cat; persist(); }
+    if (visible().indexOf(c.w) >= limit()) expanded = true;
+    applyFilter(); galleryChanged();
+  }
 
   /* ---- At a glance: every figure is counted from the data ------------------------------------------ */
   (function () {
@@ -449,7 +472,7 @@
       li.appendChild(b); stepsEl.appendChild(li);
     });
     enquire.href = '../index.html?workflow=' + encodeURIComponent(w.name) + '&wfid=' + w.n + '&wfcat=' + encodeURIComponent(CAT[w.cat]) + '#enquiry';
-    enquire.setAttribute('aria-label', 'Build this workflow for my business: ' + w.name);
+    enquire.setAttribute('aria-label', 'Build this workflow: ' + w.name);
     var cta2 = view.querySelector('[data-wf-cta]'); if (cta2) { cta2.setAttribute('href', enquire.getAttribute('href')); cta2.setAttribute('aria-label', enquire.getAttribute('aria-label')); }
     doc.title = w.name + ' — ' + CAT[w.cat] + ' workflow | ARQOLUME';
     // the full illustration, with its input / transformation / result captions
@@ -463,13 +486,13 @@
     o = o || {};
     var w = BY[slug]; if (!w) return false;
     if (cur === w && !view.hidden) return true;
-    if (view.hidden) left = { y: window.pageYOffset, known: !o.direct };
+    if (view.hidden) { left = { y: window.pageYOffset, known: !o.direct, opener: opener }; opener = null; }
     cur = w; userPaused = false;
     browse.hidden = true; view.hidden = false; galleryChanged();
     fill(); mountBig(false);
     if (o.push) { try { history.pushState({ wf: slug }, '', '#workflow=' + slug); } catch (e) {} }
     if (o.top !== false) window.scrollTo(0, 0);
-    if (o.focus !== false) T('name').focus({ preventScroll: true });
+    if (o.focus !== false) doc.getElementById('wf-name').focus({ preventScroll: true });
     return true;
   }
   function close(o) {
@@ -480,16 +503,19 @@
     if (art) { art.destroy(); art = null; artHost.classList.remove('is-live'); }
     cur = null; view.hidden = true; browse.hidden = false; doc.title = pageTitle;
     if (o.push) { try { history.pushState(null, '', '#workflows'); } catch (e) {} }
-    var c = slug && cards[slug];
-    if (c && c.card.hidden) setFilter(c.w.cat);
+    var c = slug && cards[slug], op = left && left.opener;
+    if (c) reveal(c);
     var place = function () {
       if (left && left.known) window.scrollTo(0, left.y);
-      if (c) { var r = c.btn.getBoundingClientRect(); if (!left || !left.known || r.top < 90 || r.bottom > window.innerHeight - 10) c.btn.scrollIntoView({ block: 'center' }); c.btn.focus({ preventScroll: true }); }
+      var tg = op && op.isConnected && !op.closest('[hidden]') ? op : c && c.btn;      // Back returns to whatever opened the view: the card, or "See it run"
+      if (tg) { var r = tg.getBoundingClientRect(); if (!left || !left.known || r.top < 90 || r.bottom > window.innerHeight - 10) tg.scrollIntoView({ block: 'center' }); tg.focus({ preventScroll: true }); }
       galleryChanged();
     };
     place(); requestAnimationFrame(place);
   }
   function step(d) { var list = visible(); if (list.indexOf(cur) === -1) list = D.list; var i = list.indexOf(cur); open(list[(i + d + list.length) % list.length].slug, { push: true, top: false, focus: false }); }
+  var featOpen = browse.querySelector('[data-wf-feature-open]');
+  if (featOpen) featOpen.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); opener = featOpen; open('approval-gate', { push: true }); });
   T('back').addEventListener('click', function () { close({ push: true }); });
   T('prev').addEventListener('click', function () { step(-1); });
   T('next').addEventListener('click', function () { step(1); });

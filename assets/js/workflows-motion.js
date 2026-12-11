@@ -18,7 +18,7 @@
   function svgMarkup(n) {
     var a = ART[n - 1], id = 'wfa' + n + '-' + (++seq) + '-', ticks = '', d, k;
     for (d = 0; d < 360; d += 15) ticks += '<path transform="rotate(' + d + ' 0 0)" d="M0 -97v5" stroke="' + TICK + '"/>';
-    function col(x, label, lines, cls) { return '<g class="' + cls + '">' + T(x, 419, '#bea9d3', 10, label) + lines.map(function (l, i) { return T(x, 442 + i * 17, '#eee8f4', 14, l); }).join('') + '</g>'; }
+    function col(x, label, lines, cls) { return '<g class="' + cls + '">' + T(x, 419, '#bea9d3', 12, label) + lines.map(function (l, i) { return T(x, 442 + i * 17, '#eee8f4', 14, l); }).join('') + '</g>'; }
     var glyph = a.g.map(function (p) { return '<path class="ar-p" d="' + p + '" fill="none" stroke="' + LAV + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'; }).join('');
     k = n < 10 ? '0' + n : '' + n;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 480" class="wf-art-svg" focusable="false" aria-hidden="true"><defs><radialGradient id="' + id + 'bg"><stop stop-color="#342247"/><stop offset="1" stop-color="#100e16"/></radialGradient><linearGradient id="' + id + 'metal" x2=".82" y2="1"><stop stop-color="#fff"/><stop offset=".21" stop-color="#756e82"/><stop offset=".48" stop-color="#cbc5db"/><stop offset=".68" stop-color="#383341"/><stop offset="1" stop-color="#a695c9"/></linearGradient></defs><rect width="840" height="480" rx="22" fill="url(#' + id + 'bg)"/>' +

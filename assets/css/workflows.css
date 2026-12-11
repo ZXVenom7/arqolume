@@ -26,7 +26,7 @@
 .wf-poster img { display: block; width: 100%; height: auto; }
 .wf-mini { display: grid; place-items: center; height: 84px; padding: 10px 16px; border-block: 1px solid var(--c-line); background: linear-gradient(180deg, rgba(121, 92, 255, .09), rgba(9, 9, 14, 0)); }
 .wf-meta { display: flex; flex-direction: column; gap: 6px; padding: var(--s-4) var(--s-4) var(--s-4); }
-.wf-num { font: 600 .72rem var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--c-lav); }
+.wf-num { font: 600 .75rem var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--c-lav); }
 .wf-num i { font-style: normal; color: var(--c-faint); margin-left: 8px; }
 .wf-task { font: 600 1.2rem/1.25 var(--f-body); color: var(--c-text); }
 .wf-sub { font-size: .85rem; color: var(--c-muted); }
@@ -36,7 +36,7 @@
 .wf-detail .sc-title { text-transform: none; font: 600 clamp(1.8rem, 4vw, 3rem)/1.1 var(--f-body); letter-spacing: -.01em; }
 .wf-subline b { font: 600 1.1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
 .wf-io { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--c-line); font-size: .82rem; color: var(--c-muted); }
-.wf-io i { display: block; font: 600 .66rem var(--f-body); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); margin-bottom: 2px; }
+.wf-io i { display: block; font: 600 .75rem var(--f-body); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); margin-bottom: 2px; }
 
 
 /* ---- Category tint: one hue per category, all derived from the brand violet (blue-violet to magenta-violet, plus one cool silver) -- */
@@ -63,22 +63,13 @@
 .wf-io { margin-bottom: var(--s-1); }
 @media (hover: hover) { .wf-open:hover .wf-cue svg { transform: translateX(5px); } }
 .wf-open:focus-visible .wf-cue svg { transform: translateX(5px); }
-.wf-benefit { display: none; }
-.wf-benefit i { display: block; font: 600 .66rem var(--f-body); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); margin-bottom: 2px; }
 
-/* All workflows, wide screens: the first design of each category is two columns wide and states its benefit */
-@media (min-width: 1100px) {
-  .wf-grid { grid-auto-flow: row dense; }
-  .wf-grid.is-all .wf-card.is-lead { grid-column: span 2; }
-  .wf-grid.is-all .wf-card.is-lead .wf-benefit { display: block; margin-top: 4px; padding: 10px 12px; border-left: 2px solid var(--wf-edge); background: hsl(var(--wf-h) var(--wf-s) 60% / .08); font-size: .92rem; color: var(--c-body); }
-  .wf-grid.is-all .wf-card.is-lead .wf-task { font-size: 1.5rem; }
-  /* side by side, so the row is no taller than its single neighbours: picture and flow left, the words right */
-  .wf-grid.is-all .wf-card.is-lead .wf-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .wf-grid.is-all .wf-card.is-lead .wf-poster { grid-column: 1; grid-row: 1; }
-  .wf-grid.is-all .wf-card.is-lead .wf-mini { grid-column: 1; grid-row: 2; height: auto; min-height: 84px; border-bottom: 0; }
-  .wf-grid.is-all .wf-card.is-lead .wf-svg--mini { height: 96px; }
-  .wf-grid.is-all .wf-card.is-lead .wf-meta { grid-column: 2; grid-row: 1 / span 2; padding: var(--s-5); border-left: 1px solid var(--c-line); }
-}
+/* The artwork's own header line ("ARQOLUME / MOTION STUDY", number) is far below 12px at card size and says nothing the card does not: fade it out */
+.wf-poster::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(180deg, #100e16 0, #100e16 17%, rgba(16, 14, 22, 0) 29%); }
+.wf-poster .wf-art-svg text { display: none; }
+.wf-more { display: flex; justify-content: center; margin-top: var(--s-6); }
+.wf-more[hidden] { display: none; }
+.wf-more .btn { min-height: 48px; width: 100%; max-width: 28rem; }
 
 /* Phones and small tablets: the category chips are one scrolling row */
 @media (max-width: 767.98px) {
@@ -245,3 +236,4 @@ html.motion-paused .wf-signal { display: none; }
 @keyframes gate-wait { 0%, 100% { box-shadow: 0 0 0 0 rgba(121, 92, 255, 0); } 50% { box-shadow: 0 0 0 4px rgba(121, 92, 255, .2); } }
 html.motion-paused .wf-gate.is-waiting { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wf-prog-bar i, .wf-gate { transition: none; } }
+.wf-detail .concept-tag { font-size: .75rem; }
