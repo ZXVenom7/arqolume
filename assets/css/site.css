@@ -1062,7 +1062,7 @@ html.motion-paused .nav-ink { transition: none; }
 .ag-gate { border-color: rgba(121,92,255,.55) !important; background: rgba(121,92,255,.1) !important; }
 .ag-gate .ag-ic { background: #795cff; box-shadow: 0 0 0 3px rgba(121,92,255,.25); animation: ag-wait 1.6s ease-in-out infinite; }
 .ag-btn { grid-row: 1 / span 2; grid-column: 3; padding: .5em 1em; border-radius: 99px; background: var(--grad-violet); color: #fff; font-weight: 600; font-size: .95em; white-space: nowrap; }
-@keyframes ag-step { 0% { opacity: 0; transform: translateY(8px); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes ag-step { 0% { opacity: .3; transform: translateY(4px); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: .3; transform: none; } }
 @keyframes ag-wait { 50% { box-shadow: 0 0 0 7px rgba(121,92,255,0); } }
 
 .sv-system { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(121,92,255,.16), transparent 62%), #0d0f16; font-family: var(--f-body); }
@@ -1119,3 +1119,37 @@ html.motion-paused .nav-ink { transition: none; }
 .flow-result .k { color: #7fd8a6; letter-spacing: .14em; text-transform: uppercase; font-size: .9em; }
 .service-visual .note { font-size: .75rem; }
 .app-main { padding-bottom: 15%; }
+
+/* ---- Re-score fixes: service visuals on phones ---- */
+@media (max-width: 767.98px) {
+  /* The caption gets its own strip under the artwork instead of sitting on top of it. */
+  .service-visual { aspect-ratio: 1 / 1; }
+  .service-visual .sv-card { bottom: 30px; border-bottom: 1px solid var(--c-line); }
+  .service-visual .note { bottom: 8px; font-size: .75rem; }
+  /* 03: the three steps stack as compact rows: label, title and status on one line each. */
+  .sv-flow { padding: 6% 5%; gap: 10px; grid-template-rows: auto auto auto; align-content: start; }
+  .flow-steps { grid-template-columns: 1fr; gap: 8px; }
+  .flow-step { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 9px 12px; }
+  .flow-step .k { grid-column: 1; font-size: .75rem; }
+  .flow-step strong { grid-column: 1; font-size: 1rem; }
+  .flow-step > span:not(.k):not(.chip) { display: none; }
+  .flow-step .chip { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .flow-result { padding: 10px 12px; font-size: .8rem; }
+}
+@media (max-width: 767.98px) {
+  .service-visual .sv-card .note, .service-visual:has(.sv-app) .note { left: 12px; bottom: -23px; color: var(--c-faint); }
+  .service-visual:has(.sv-flow) { aspect-ratio: 4 / 5; }
+}
+@media (min-width: 768px) {
+  /* 03: equal-height steps fill the frame; the result closes it with no empty band between. */
+  .sv-flow { grid-template-rows: auto 1fr auto; }
+  .flow-steps { align-items: stretch; }
+}
+@media (min-width: 768px) {
+  .flow-step { grid-template-rows: auto auto 1fr auto; }
+  .flow-step .chip { align-self: end; }
+}
+@media (min-width: 1024px) {
+  /* The open panel spans the rows; its extra height goes to the last row, so the list never moves. */
+  .services-list { grid-template-rows: repeat(6, auto) 1fr; align-content: start; }
+}
