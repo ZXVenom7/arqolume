@@ -925,7 +925,7 @@
         setError('service', '');
         try { history.pushState(null, '', '?service=' + encodeURIComponent(id) + '#enquiry'); } catch (err) {}
         doc.getElementById('enquiry').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
-        setTimeout(function () { select.focus({ preventScroll: true }); }, reduceMotion.matches ? 0 : 700);
+        setTimeout(function () { firstEmpty().focus({ preventScroll: true }); }, reduceMotion.matches ? 0 : 700);
       });
     });
 
@@ -989,7 +989,7 @@
       var refEl = form.elements.reference; if (refEl && !refEl.value) refEl.value = selection.text.slice(0, 200);
       if (dNote) {
         var kindEl = $('[data-design-kind]', dNote); if (kindEl) kindEl.textContent = selection.label;
-        $('[data-design-text]', dNote).textContent = selection.text;
+        $('[data-design-text]', dNote).textContent = selection.name;     // the full detail is in the Reference field
         dNote.hidden = false;
         $('[data-design-clear]', dNote).addEventListener('click', function () {
           clearSelection();
@@ -1000,6 +1000,16 @@
           msgEl.focus();
         });
       }
+    }
+
+    // Arriving at the form from a service, project, reference or workflow link puts the cursor in the first empty field.
+    function firstEmpty() {
+      var order = ['name', 'email', 'company'].map(function (n) { return form.elements[n]; }).filter(Boolean);
+      for (var i = 0; i < order.length; i++) if (!order[i].value) return order[i];
+      return msgEl || order[0];
+    }
+    if (location.hash === '#enquiry' && (selection || params.get('service'))) {
+      setTimeout(function () { try { firstEmpty().focus({ preventScroll: true }); } catch (err) {} }, reduceMotion.matches ? 50 : 900);
     }
 
     // Live character counter.
