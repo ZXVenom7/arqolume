@@ -674,7 +674,7 @@
       if (++ready < 2 || heroCtl || !window.ArqEmblem) return;
       try {
         heroCtl = window.ArqEmblem.mount(art, {
-          frame: 'square',
+          frame: 'square', staged: true,
           interactive: true, handle: grab, onAct: onHeroAct,
           isPaused: window.ArqMotion.paused,
           onFirstFrame: function () { heroLost = false; setLive(true); },
@@ -687,7 +687,8 @@
     }
     stage.insertBefore(empty, stage.firstChild); stage.insertBefore(cover, art);
     backdrop();
-    loadScript(src, function () { loadScript(emb, go); });
+    // The scene's pieces are built in short tasks (ArqEmblem.prepare) before mounting, so input stays responsive.
+    loadScript(src, function () { loadScript(emb, function () { if (window.ArqEmblem && window.ArqEmblem.prepare) window.ArqEmblem.prepare(go); else go(); }); });
   }
   // Crossing 768px swaps the artwork (portrait or landscape) under the same live emblem.
   function onLiveQ() { if (backdrop) backdrop(); if (heroCtl) heroCtl.wake(); }

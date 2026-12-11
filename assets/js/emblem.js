@@ -195,33 +195,79 @@
     return g;
   }
 
+  /* Start-up in small steps --------------------------------------------------------------------
+     Building the hero scene used to run as two long main-thread tasks (scene, then shader compile in the first
+     frame). prepare() builds the same pieces ahead, one short task each, so input is handled between them;
+     mount({ staged: true }) then takes them over and compiles one material per task while the poster is still
+     up. Same geometry, textures, materials and settings: the rendered frame is unchanged. */
+  var EXTRUDE = { depth: 14, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 8, curveSegments: 72 };
+  var UNIT = 0.05;   // 96-unit logo grid → world units
+  var pre = null;
+  function nextTask(fn) {
+    if (window.scheduler && window.scheduler.postTask) { window.scheduler.postTask(fn, { priority: 'user-visible' }).catch(function () {}); return; }
+    setTimeout(fn, 0);
+  }
+  function uprightGeometry(THREE, side) {
+    var geo = new THREE.ExtrudeGeometry(arcShape(THREE, side), EXTRUDE);
+    geo.translate(0, 0, -7);
+    return geo;
+  }
+  function createRenderer(THREE, canvas, options) {
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: !options.bg, premultipliedAlpha: true,
+        powerPreference: 'high-performance', preserveDrawingBuffer: !!options.still });
+    } catch (e) { return null; }
+    return renderer && renderer.getContext() ? renderer : null;
+  }
+  function configure(THREE, renderer, options) {
+    var coarse = window.matchMedia('(pointer: coarse)').matches;
+    var maxDpr = options.maxDpr || (coarse ? 1.5 : 1.75);   // capped harder on touch devices
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    if (options.bg) renderer.setClearColor(new THREE.Color(options.bg), 1); else renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+  }
+  // Builds the live hero's pieces (default options: transparent, animated) in separate tasks, then calls done.
+  function prepare(done) {
+    var THREE = window.THREE, p = { geo: [] }, i = 0;
+    if (!THREE) { nextTask(done); return; }
+    if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+    var steps = [
+      function () { p.brushed = brushedTexture(THREE); },
+      function () { p.geo[0] = uprightGeometry(THREE, -1); },
+      function () { p.geo[1] = uprightGeometry(THREE, 1); },
+      function () { p.sphere = new THREE.SphereGeometry(8 * UNIT, 64, 48); },
+      function () { p.canvas = document.createElement('canvas'); p.renderer = createRenderer(THREE, p.canvas, {}); if (!p.renderer) throw 0; configure(THREE, p.renderer, {}); },
+      function () { p.env = studioEnvironment(THREE, p.renderer); }
+    ];
+    (function run() {
+      try { steps[i](); } catch (e) { pre = null; nextTask(done); return; }   // mount() then builds everything itself
+      if (++i < steps.length) { nextTask(run); return; }
+      pre = p; nextTask(done);
+    })();
+  }
+
   function mount(container, options) {
     options = options || {};
     var THREE = window.THREE;
     if (!THREE || !container) return null;
     if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false; // hex colours are sRGB
 
-    var canvas = document.createElement('canvas');
+    // Pieces from prepare() fit only the default live set-up (transparent, animated, default pixel-ratio cap).
+    var ready = options.staged && pre && !options.bg && !options.maxDpr && !options.still ? pre : null;
+    if (ready) pre = null;
+    var canvas = ready ? ready.canvas : document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.className = 'emblem-canvas';
-    var opaque = !!options.bg;
-    var renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: !opaque, premultipliedAlpha: true,
-        powerPreference: 'high-performance', preserveDrawingBuffer: !!options.still });
-    } catch (e) { return null; }
-    if (!renderer || !renderer.getContext()) return null;
-
+    var renderer = ready ? ready.renderer : createRenderer(THREE, canvas, options);
+    if (!renderer) return null;
+    if (!ready) configure(THREE, renderer, options);
     var coarse = window.matchMedia('(pointer: coarse)').matches;
-    var maxDpr = options.maxDpr || (coarse ? 1.5 : 1.75);   // capped harder on touch devices
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    if (opaque) renderer.setClearColor(new THREE.Color(options.bg), 1); else renderer.setClearColor(0x000000, 0);
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
 
     var scene = new THREE.Scene();
-    scene.environment = studioEnvironment(THREE, renderer);
+    scene.environment = ready ? ready.env : studioEnvironment(THREE, renderer);
 
     var frame = FRAMES[options.frame] || FRAMES.square;
     var camera = new THREE.PerspectiveCamera(frame.fov, 1, 0.1, 100);
@@ -235,8 +281,8 @@
     }
 
     /* Geometry and materials -------------------------------------------------------------- */
-    var S = 0.05; // 96-unit logo grid → world units
-    var brushed = brushedTexture(THREE);
+    var S = UNIT;
+    var brushed = ready ? ready.brushed : brushedTexture(THREE);
     var face = new THREE.MeshPhysicalMaterial({   // front and back faces: bright brushed silver
       color: 0xe9ecf2, metalness: 1, roughness: 0.26, roughnessMap: brushed,
       bumpMap: brushed, bumpScale: 0.002, clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 1.2
@@ -244,14 +290,12 @@
     var wall = new THREE.MeshPhysicalMaterial({   // sides and bevels: darker silver; bevels catch the softbox
       color: 0x9da3ae, metalness: 1, roughness: 0.3, clearcoat: 0.2, clearcoatRoughness: 0.3, envMapIntensity: 1.05
     });
-    var extrude = { depth: 14, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 8, curveSegments: 72 };
 
     var scrollGroup = new THREE.Group(), pointerGroup = new THREE.Group(), poseGroup = new THREE.Group();
     scrollGroup.add(pointerGroup); pointerGroup.add(poseGroup); scene.add(scrollGroup);
 
     function upright(side) {
-      var geo = new THREE.ExtrudeGeometry(arcShape(THREE, side), extrude);
-      geo.translate(0, 0, -7);
+      var geo = ready ? ready.geo[side < 0 ? 0 : 1] : uprightGeometry(THREE, side);
       var mesh = new THREE.Mesh(geo, [face, wall]);
       mesh.scale.setScalar(S);
       var g = new THREE.Group(); g.add(mesh);
@@ -264,7 +308,7 @@
       color: 0x6f4ff7, metalness: 0, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2,
       emissive: 0x795cff, emissiveIntensity: 0.0, envMapIntensity: 0.55
     });
-    var dot = new THREE.Mesh(new THREE.SphereGeometry(8 * S, 64, 48), dotMat);
+    var dot = new THREE.Mesh(ready ? ready.sphere : new THREE.SphereGeometry(8 * S, 64, 48), dotMat);
     var dotBase = -14 * S;
     dot.position.set(0, dotBase, 0);
     poseGroup.add(dot);
@@ -516,6 +560,7 @@
     var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     var isPaused = options.isPaused || function () { return false; };
     var raf = 0, last = 0, clock = 0, visible = !document.hidden, onscreen = true, lost = false, firstFrame = true;
+    var gated = !!ready;   // staged: no frame until every material is compiled (the poster stays meanwhile)
     var slow = 0, ratio = renderer.getPixelRatio();
     var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, scr = { v: 0, tv: 0 };
     var orbit = !!options.orbit, enabled = true, orb = { yaw: 0, pitch: 0, v: 0, drag: false, touched: false, lx: 0, ly: 0, lt: 0 };
@@ -691,7 +736,7 @@
         Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015 && !orb.drag && orb.v === 0 && !(inter && busy());
       if (!settled) request(); else last = 0;
     }
-    function request() { if (!raf && !lost) raf = requestAnimationFrame(frameTick); }
+    function request() { if (!raf && !lost && !gated) raf = requestAnimationFrame(frameTick); }
     function clampUnit(v) { return v < -1 ? -1 : v > 1 ? 1 : v; }
     function onPointer(e) {
       if (isPaused() || (inter && act.drag && act.moved)) return;
@@ -805,6 +850,25 @@
     }
     request();
 
+
+    if (gated) {
+      // One material per task, in this scene with its real lights, so each program is ready before the first
+      // frame needs it; the textures are uploaded in a task of their own. Then frames start as before.
+      var units = [[left.children[0], [face]], [left.children[0], [wall]], [dot, dotMat]], u = 0;
+      var warmStep = function () {
+        if (lost) { gated = false; return; }
+        if (u < units.length) {
+          var o = units[u][0], keep = o.material, hold = [];
+          scene.traverse(function (x) { if (x !== o && x.material) { hold.push([x, x.material]); x.material = null; } });
+          o.material = units[u][1];
+          try { renderer.compile(scene, camera); } catch (e) {}
+          o.material = keep; hold.forEach(function (h) { h[0].material = h[1]; });
+        } else if (u === units.length) { try { renderer.initTexture(brushed); } catch (e) {} }
+        else { gated = false; last = 0; request(); return; }
+        u++; nextTask(warmStep);
+      };
+      nextTask(warmStep);
+    }
     return {
       canvas: canvas,
       wake: function () { last = 0; request(); },     // call after the pause toggle changes
@@ -844,5 +908,5 @@
     };
   }
 
-  window.ArqEmblem = { mount: mount, introPoseAt: introPoseAt, REST: REST, INTRO_END: INTRO_END, HOP: HOP, SPIN: SPIN, FRAMES: FRAMES };
+  window.ArqEmblem = { mount: mount, prepare: prepare, introPoseAt: introPoseAt, REST: REST, INTRO_END: INTRO_END, HOP: HOP, SPIN: SPIN, FRAMES: FRAMES };
 })();

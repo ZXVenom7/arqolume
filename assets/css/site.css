@@ -73,7 +73,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 ::selection { background: var(--c-violet); color: #fff; }
 :focus-visible { outline: 2px solid var(--c-lav); outline-offset: 3px; border-radius: var(--r-1); }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-.skip-link { position: fixed; left: var(--s-4); top: -100px; z-index: 100; background: var(--c-violet); color: #fff; padding: var(--s-3) var(--s-4); border-radius: var(--r-2); text-decoration: none; font-weight: 600; }
+.skip-link { position: fixed; left: var(--s-4); top: -100px; z-index: 100; background: var(--c-violet-deep); color: #fff; padding: var(--s-3) var(--s-4); border-radius: var(--r-2); text-decoration: none; font-weight: 600; }
 .skip-link:focus { top: var(--s-4); }
 [id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
@@ -1151,7 +1151,8 @@ html.motion-paused .nav-ink { transition: none; }
   /* The open panel spans the rows; its extra height goes to the last row, so the list never moves. */
   .services-list { grid-template-rows: repeat(6, auto) 1fr; align-content: start; }
 }
-.hero-credit { position: absolute; right: var(--gutter, 24px); bottom: 14px; z-index: 8; margin: 0; font-size: .75rem; letter-spacing: .04em; color: var(--c-muted); pointer-events: none; }
+.hero-credit { position: absolute; right: var(--gutter, 24px); bottom: 14px; z-index: 8; margin: 0; font-size: .75rem; letter-spacing: .04em; color: var(--c-muted); pointer-events: none;
+  text-shadow: 0 0 2px rgba(9, 9, 14, 1), 0 0 5px rgba(9, 9, 14, .95), 0 0 12px rgba(9, 9, 14, .85); }   /* a soft halo keeps the caption at AA where it crosses the lit plinth */
 .fig-credit { color: var(--c-faint); }
 @media (max-width: 767.98px) {
   /* 3D service: the 4:3 lens photograph is shown whole, with its caption on the dark image as before. */
