@@ -696,7 +696,14 @@
       if (last && now - last < (hot ? 1000 / 60 : FRAME_MS) - 2) { request(); return; }
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       // A struggling GPU gets fewer pixels rather than a stuttering page.
-      if (last && now - last > 48) { if (++slow > 24 && ratio > 0.75) { ratio = Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
+      // At the lowest step, frames that still run slow are reported once (options.onSlow): the page shows the poster.
+      if (last && now - last > 48) {
+        if (++slow > 24) {
+          slow = 0;
+          if (ratio > 0.75) { ratio = Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
+          else if (options.onSlow) { var onSlow = options.onSlow; options.onSlow = null; onSlow(); return; }
+        }
+      }
       else if (slow > 0) slow--;
       last = now;
       var p = restPose();
@@ -855,6 +862,8 @@
       // One material per task, in this scene with its real lights, so each program is ready before the first
       // frame needs it; the textures are uploaded in a task of their own. Then frames start as before.
       var units = [[left.children[0], [face]], [left.children[0], [wall]], [dot, dotMat]], u = 0;
+      // three.js r147 reads each program's uniforms as soon as it is linked, which waits for that shader to compile
+      // (KHR_parallel_shader_compile cannot help there), so one program per task keeps each wait short.
       var warmStep = function () {
         if (lost) { gated = false; return; }
         if (u < units.length) {

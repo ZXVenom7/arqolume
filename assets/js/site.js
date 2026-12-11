@@ -538,7 +538,9 @@
         if (status) status.textContent = 'The 3D view could not be loaded. Showing the ' + btns[shown].textContent + ' view.';
       });
     }
-    if (webglAvailable() && $('[data-emblem][data-three]')) {
+    // Only the API is checked here: creating a context now would start the GPU connection (about half a second
+    // of main-thread time) during page load. A browser that has the API but cannot draw gets the fallback above.
+    if (window.WebGLRenderingContext && $('[data-emblem][data-three]')) {
       liveHost = doc.createElement('div'); liveHost.className = 'sv-live'; liveHost.tabIndex = -1;
       liveHost.setAttribute('role', 'group'); liveHost.setAttribute('aria-roledescription', '3D model'); liveHost.setAttribute('aria-hidden', 'true');
       liveHost.setAttribute('aria-label', 'ARQOLUME emblem, a live 3D model. Drag to rotate it, or use the arrow keys. Home resets the view.');
@@ -625,12 +627,64 @@
 
   /* Hero: poster first, then the live emblem without blocking interaction ------------- */
   var art = $('.hero-art[data-emblem]');
+  var glOk, tierCache, tierWait = null;      // no initial values: webglAvailable() may run before this line does
+  function releaseGl(gl) { var x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
   function webglAvailable() {
-    try { var c = doc.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
-    catch (e) { return false; }
+    if (glOk != null) return glOk;
+    try { var c = doc.createElement('canvas'), gl = window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')); glOk = !!gl; releaseGl(gl); }
+    catch (e) { glOk = false; }
+    return glOk;
+  }
+  /* Rendering tier for the live emblem, from what this browser actually reports and does (never the user agent,
+     screen size, operating system or GPU name, which privacy settings may hide):
+       'gpu'      WebGL without a performance caveat → the live emblem starts by itself (tier 1). If its frames
+                  then run slow it lowers its pixel ratio step by step and idles at 30 fps on touch (tier 2).
+       'software' the browser refuses failIfMajorPerformanceCaveat (WebGL would be software-rendered), or this
+                  visit already fell back (frames stayed too slow at the lowest step, or the context was lost
+                  twice) → the identical poster stays, with an optional "Turn it in 3D" control (tier 3).
+       'none'     no WebGL at all → the poster only, no control.
+     The check runs in a worker on an OffscreenCanvas: the first WebGL context of a page starts the browser's GPU
+     connection, about half a second of work that would otherwise block the page. Started there, it also leaves the
+     connection ready, so the live emblem's own context is quick. Without worker WebGL it runs here instead. */
+  var PROBE = "onmessage=function(){var c=new OffscreenCanvas(1,1),o={failIfMajorPerformanceCaveat:true},g=null,a=null;" +
+    "try{g=c.getContext('webgl2',o)||c.getContext('webgl',o)}catch(e){}" +
+    "try{a=g||new OffscreenCanvas(1,1).getContext('webgl2')||new OffscreenCanvas(1,1).getContext('webgl')}catch(e){}" +
+    "[g,a].forEach(function(x){var l=x&&x.getExtension('WEBGL_lose_context');if(l)l.loseContext()});postMessage({gpu:!!g,any:!!a})}";
+  function tierHere() {
+    if (!webglAvailable()) return 'none';
+    var gl = null;
+    try { var c = doc.createElement('canvas'), o = { failIfMajorPerformanceCaveat: true }; gl = c.getContext('webgl2', o) || c.getContext('webgl', o); } catch (e) { gl = null; }
+    releaseGl(gl);
+    return gl ? 'gpu' : 'software';
+  }
+  function whenTier(cb) {
+    if (tierCache) return cb(tierCache);
+    if (tierWait) return tierWait.push(cb);
+    tierWait = [cb];
+    var finish = function (t) { if (!tierCache) tierCache = t; var l = tierWait; tierWait = null; l.forEach(function (f) { f(tierCache); }); };
+    if (!window.WebGLRenderingContext) return finish('none');
+    try { if (sessionStorage.getItem('arq-3d-static') === '1') return finish('software'); } catch (e) {}
+    if (window.Worker && window.OffscreenCanvas && window.Blob && window.URL) {
+      try {
+        var url = URL.createObjectURL(new Blob([PROBE], { type: 'text/javascript' })), w = new Worker(url), settled = false;
+        var here = function () { if (settled) return; settled = true; w.terminate(); URL.revokeObjectURL(url); finish(tierHere()); };
+        var timer = setTimeout(here, 4000);
+        w.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); clearTimeout(timer); here(); };
+        w.onmessage = function (e) {
+          if (settled) return; clearTimeout(timer);
+          // A worker without WebGL (older Safari) says nothing about the page itself: check here then.
+          if (!e.data || !e.data.any) return here();
+          settled = true; w.terminate(); URL.revokeObjectURL(url);
+          glOk = true; finish(e.data.gpu ? 'gpu' : 'software');
+        };
+        w.postMessage(1);
+        return;
+      } catch (e) { /* no worker from a blob: check here */ }
+    }
+    finish(tierHere());
   }
   var hero = art && art.closest('.hero'), stage = hero && hero.querySelector('.hero-stage');
-  var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false, backdrop = null;
+  var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false, backdrop = null, heroLosses = 0, heroForced = false;
   var grab = $('[data-hero-grab]'), hint = $('[data-hero-hint]'), floor = $('.hero-floor');
   function setLive(on) {
     if (!hero) return;
@@ -654,22 +708,33 @@
     var conn = navigator.connection;
     return !!(conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   }
-  function startEmblem() {
-    // The poster stays on low-power or metered devices and without WebGL. With reduced motion the mesh is
-    // still there to turn by hand; it just never moves by itself.
-    if (!art || !stage || heroCtl || lowPower() || !webglAvailable()) return;
+  var heroImgs = null, motionHooked = false;
+  function startEmblem(forced) {
+    // The poster stays without WebGL. On low-power or metered devices and where WebGL would be software-rendered
+    // (tier 3) it stays too, with the option to turn it in 3D. With reduced motion the mesh is still there to
+    // turn by hand; it just never moves by itself.
+    if (!art || !stage || heroCtl || !webglAvailable()) return;
     if (!(window.CSS && CSS.supports && CSS.supports('width', '1cqw'))) return;     // the live frame is placed with container units
+    if (!forced && lowPower()) { offerEmblem(); return; }
+    if (!forced && tierCache !== 'gpu') return whenTier(function (t) { if (t === 'gpu') startEmblem(); else if (t === 'software') offerEmblem(); });
+    heroForced = !!forced;
     var src = art.getAttribute('data-three'), emb = art.getAttribute('data-emblem');
     // The artwork without its baked emblem is fetched first; the baked emblem only leaves once the live one
     // has drawn a frame. From 768px that is the whole empty stage. Below it the portrait artwork stays and a
     // small patch covers the emblem in it: nothing large is painted late, so the largest paint stays early.
-    var empty = new Image(), cover = new Image(), ready = 0, placed = false;
-    empty.className = 'stage-img stage-empty'; cover.className = 'stage-patch';
-    [empty, cover].forEach(function (im) { im.alt = ''; im.decoding = 'async'; im.onload = function () { if (placed) return; placed = true; go(); }; });
-    backdrop = function () {
-      var im = liveQ.matches ? empty : cover;
-      if (!im.getAttribute('src')) im.src = art.getAttribute(!liveQ.matches ? 'data-stage-patch' : stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? 'data-stage-small' : 'data-stage');
-    };
+    var ready = heroImgs ? 1 : 0, placed = !!heroImgs;     // a second start (after a fallback) reuses the images
+    if (!heroImgs) {
+      var empty = new Image(), cover = new Image();
+      heroImgs = [empty, cover];
+      empty.className = 'stage-img stage-empty'; cover.className = 'stage-patch';
+      [empty, cover].forEach(function (im) { im.alt = ''; im.decoding = 'async'; im.onload = function () { if (placed) return; placed = true; go(); }; });
+      backdrop = function () {
+        var im = liveQ.matches ? empty : cover;
+        if (!im.getAttribute('src')) im.src = art.getAttribute(!liveQ.matches ? 'data-stage-patch' : stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? 'data-stage-small' : 'data-stage');
+      };
+      stage.insertBefore(empty, stage.firstChild); stage.insertBefore(cover, art);
+      backdrop();
+    }
     function go() {
       if (++ready < 2 || heroCtl || !window.ArqEmblem) return;
       try {
@@ -678,17 +743,51 @@
           interactive: true, handle: grab, onAct: onHeroAct,
           isPaused: window.ArqMotion.paused,
           onFirstFrame: function () { heroLost = false; setLive(true); },
-          onLost: function () { heroLost = true; setLive(false); }      // context lost: the poster returns
+          // Context lost: the poster returns; a second loss in this visit keeps the poster (tier 3).
+          onLost: function () { heroLost = true; setLive(false); if (++heroLosses >= 2) toStatic(); },
+          // Frames stayed too slow even at the lowest pixel ratio: the identical poster replaces the live mesh.
+          onSlow: function () { if (!heroForced) toStatic(); }
         });
       } catch (e) { heroCtl = null; }
       if (!heroCtl) { setLive(false); return; }
       art.__ctl = heroCtl;
-      window.ArqMotion.on(function () { heroCtl.wake(); });
+      if (!motionHooked) { motionHooked = true; window.ArqMotion.on(function () { if (heroCtl) heroCtl.wake(); }); }
     }
-    stage.insertBefore(empty, stage.firstChild); stage.insertBefore(cover, art);
-    backdrop();
     // The scene's pieces are built in short tasks (ArqEmblem.prepare) before mounting, so input stays responsive.
-    loadScript(src, function () { loadScript(emb, function () { if (window.ArqEmblem && window.ArqEmblem.prepare) window.ArqEmblem.prepare(go); else go(); }); });
+    var build = function () { if (window.ArqEmblem && window.ArqEmblem.prepare) window.ArqEmblem.prepare(go); else go(); };
+    if (window.ArqEmblem) build();      // already loaded (the visitor asked for 3D after a fallback): never fetched or run twice
+    else loadScript(src, function () { loadScript(emb, build); });
+  }
+  // Tier 3 for the rest of this visit: the live mesh crossfades back to the poster it started from (the same
+  // 260 ms fade as a lost context), then it is released and the optional control is offered.
+  function toStatic() {
+    try { sessionStorage.setItem('arq-3d-static', '1'); } catch (e) {}
+    tierCache = 'software';
+    var ctl = heroCtl; heroCtl = null; art.__ctl = null; setLive(false);
+    setTimeout(function () {
+      try { if (ctl) ctl.destroy(); } catch (e) {}
+      var cv = art.querySelector('canvas'); if (cv) cv.remove();
+      offerEmblem();
+    }, 400);
+  }
+  // The optional control on the poster. Not offered without WebGL; it fades in and leaves once the mesh is live.
+  function offerEmblem() {
+    if (!stage || heroCtl || tierCache === 'none' || !window.WebGLRenderingContext || $('.hero-wake', stage)) return;
+    var b = doc.createElement('button');
+    b.type = 'button'; b.className = 'hero-wake';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.2" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17.4 6.4l2.9 2.3-3.5 1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Turn it in 3D</span>';
+    b.addEventListener('click', function () {
+      b.disabled = true; b.querySelector('span').textContent = 'Loading 3D…';
+      startEmblem(true);
+      var tries = 0, t = setInterval(function () {
+        if (hero.classList.contains('is-live') || (!heroCtl && ++tries > 60)) {
+          clearInterval(t);
+          if (hero.classList.contains('is-live')) { b.remove(); if (grab && !grab.hidden) grab.focus({ preventScroll: true }); }
+          else { b.disabled = false; b.querySelector('span').textContent = 'Turn it in 3D'; }
+        }
+      }, 250);
+    });
+    stage.appendChild(b);
   }
   // Crossing 768px swaps the artwork (portrait or landscape) under the same live emblem.
   function onLiveQ() { if (backdrop) backdrop(); if (heroCtl) heroCtl.wake(); }
@@ -710,15 +809,17 @@
       // starts a beat later, so building it never stalls the reveal itself.
       doc.addEventListener('arq:intro-done', function () { setTimeout(schedule, 1500); }, { once: true });
       // Fetch (not run) the 3D scripts while the loader plays, so the live scene follows the reveal closely.
-      if (!reduceMotion.matches && webglAvailable()) ['data-three', 'data-emblem'].forEach(function (k) {
-        var l = doc.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = art.getAttribute(k); doc.head.appendChild(l);
+      if (!reduceMotion.matches && !lowPower()) whenTier(function (t) {
+        if (t === 'gpu') ['data-three', 'data-emblem'].forEach(function (k) {
+          var l = doc.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = art.getAttribute(k); doc.head.appendChild(l);
+        });
       });
     };
     if (doc.readyState === 'complete') afterLoad(); else window.addEventListener('load', afterLoad);
   }
   function schedule() {
     // Start right after load so the first rendered frame meets the poster during the first second.
-    (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(startEmblem, { timeout: 600 });
+    (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(function () { startEmblem(); }, { timeout: 600 });   // never the deadline as 'forced'
   }
 
   /* Selected work: the Maison Aurèle booking demo is mounted only when asked for ------------
@@ -797,7 +898,9 @@
       }
     }
     function startSculpture() {
-      if (sculpt || !artBox || reduceMotion.matches || !webglAvailable() || !art) return;
+      // The same rendering tier as the hero: where WebGL would be software-rendered its still artwork stays.
+      if (sculpt || !artBox || reduceMotion.matches || !art) return;
+      if (tierCache !== 'gpu') return whenTier(function (t) { if (t === 'gpu') startSculpture(); });
       var go = function () {
         if (sculpt || !window.ArqEmblem) return;
         try {

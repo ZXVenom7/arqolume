@@ -1102,6 +1102,8 @@ html.motion-paused .nav-ink { transition: none; }
   color: var(--c-text); font: 600 .86rem var(--f-body); letter-spacing: .02em; cursor: pointer; }
 .hero-wake svg { width: 20px; height: 20px; color: var(--c-lav); }
 .hero-wake:disabled { opacity: .8; cursor: progress; }
+@media (prefers-reduced-motion: no-preference) { .hero-wake { animation: hero-wake-in .6s var(--ease-out) both; } }
+@keyframes hero-wake-in { from { opacity: 0; } to { opacity: 1; } }
 
 .footer-close--sig { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
 .paths-note { margin-top: var(--s-4); font-size: .8rem; color: var(--c-faint); }
