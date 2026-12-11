@@ -74,21 +74,43 @@
           <h1 class="h2" id="wf-title">Forty automations, designed to fit your business.</h1>
           <p class="lead">Each one is named for the job it does, and shows what starts it, which systems it touches, where a person approves, and what your team gets at the end. Open any workflow to watch it run step by step, then ask us to build it around your tools and your data.</p>
         </div>
-        <a class="wf-feature" href="#workflow=approval-gate">
-          <img src="../assets/img/workflows-study/approval-gate-study-1200.webp" srcset="../assets/img/workflows-study/approval-gate-study-600.webp 600w, ../assets/img/workflows-study/approval-gate-study-1200.webp 1200w" sizes="(min-width: 1024px) 420px, 92vw" width="1200" height="800" alt="" decoding="async">
-          <span class="wf-feature-copy">
-            <span class="label label--violet">Featured workflow · 35 of 40</span>
-            <b>Approve every sales email before it is sent</b>
-            <span class="wf-feature-name">Workflow design: Approval gate</span>
-            <span class="wf-feature-line">A sales agent drafts each outreach email and holds it at a gate. A person approves it or sends it back with a note; only approved email leaves.</span>
-            <span class="arrow-link">Watch it run <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            <span class="wf-feature-note">Image: AI-generated study of a gate on a track.</span>
-          </span>
-        </a>
+        <section class="wf-feature" aria-labelledby="wf-feature-title" data-wf-feature>
+          <div class="wf-feature-top">
+            <img src="../assets/img/workflows-study/approval-gate-study-1200.webp" srcset="../assets/img/workflows-study/approval-gate-study-600.webp 600w, ../assets/img/workflows-study/approval-gate-study-1200.webp 1200w" sizes="(min-width: 1024px) 420px, 92vw" width="1200" height="800" alt="" fetchpriority="high">
+            <div class="wf-feature-copy">
+              <p class="label label--violet">Featured workflow · 35 of 40</p>
+              <h2 class="wf-feature-title" id="wf-feature-title"><b>Approve every sales email before it is sent</b></h2>
+              <p class="wf-feature-name">Workflow design: Approval gate</p>
+              <p class="wf-feature-line">A sales agent drafts each outreach email and holds it at a gate. A person approves it or sends it back with a note; only approved email leaves.</p>
+              <div class="wf-feature-actions">
+                <a class="btn btn--primary" href="#workflow=approval-gate" data-wf-feature-open>See it run <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+                <a class="btn" href="../index.html?workflow=Approval%20gate&amp;wfid=35&amp;wfcat=Sales%20%26%20Lead%20Generation#enquiry" aria-label="Build this workflow for my business: Approval gate">Build this workflow</a>
+              </div>
+              <p class="wf-feature-note">Image: AI-generated study of a gate on a track.</p>
+            </div>
+          </div>
+          <div class="wf-flow" data-wf-flow aria-labelledby="wf-flow-title">
+            <div class="wf-flow-bar">
+              <p class="wf-flow-title" id="wf-flow-title">One email, four stages</p>
+              <button class="sc-ctl wf-flow-replay" type="button" data-wf-flow-replay><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5V5h2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Replay</button>
+            </div>
+            <div class="wf-flow-track">
+              <span class="wf-rail" aria-hidden="true"><i class="wf-rail-fill"></i></span>
+              <span class="wf-signal" aria-hidden="true"></span>
+              <ol class="wf-rs-list">
+                <li class="wf-rs" data-stage="draft"><span class="wf-rs-node" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wf-rs-body"><b class="wf-rs-label">Draft created</b><span class="wf-rs-text">A lead replies, and the agent drafts the outreach email.</span></span></li>
+                <li class="wf-rs" data-stage="review"><span class="wf-rs-node" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wf-rs-body"><b class="wf-rs-label">AI review</b><span class="wf-rs-text">The agent checks the draft against the lead’s message, and rewrites any draft a reviewer sends back with a note.</span></span></li>
+                <li class="wf-rs" data-stage="approval"><span class="wf-rs-node" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wf-rs-body"><b class="wf-rs-label">Human approval</b><span class="wf-rs-text">A person approves the draft or sends it back. Nothing leaves before that.</span><span class="wf-chip" data-wf-chip>Approved</span></span></li>
+                <li class="wf-rs" data-stage="sent"><span class="wf-rs-node" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wf-rs-body"><b class="wf-rs-label">Sent</b><span class="wf-rs-text">Only approved email is sent, with a named person accountable.</span></span></li>
+              </ol>
+            </div>
+            <p class="visually-hidden" role="status" aria-live="polite" data-wf-flow-status></p>
+          </div>
+        </section>
         <ul class="wf-facts" aria-label="At a glance">
-          <li><b>40</b>workflow designs</li>
-          <li><b>11</b>categories</li>
-          <li><b>1</b>enquiry to start yours</li>
+          <li><b data-wf-fact="designs">40</b>workflow designs</li>
+          <li><b data-wf-fact="human">9</b>with a person approving a step</li>
+          <li><b data-wf-fact="cats">11</b>categories</li>
         </ul>
         <div class="wf-filters" role="group" aria-label="Workflow categories" data-wf-filters></div>
         <p class="wf-count" aria-live="polite" data-wf-count></p>
@@ -128,7 +150,7 @@
         <div class="sc-info">
           <div class="sc-copy">
             <p class="sc-meta"><span class="concept-tag">Workflow design</span> <span class="label" data-wf="cat"></span> <span class="label" data-wf="num"></span></p>
-            <h1 class="sc-title" id="wf-name" tabindex="-1" data-wf="task"></h1>
+            <h2 class="sc-title" id="wf-name" tabindex="-1" data-wf="task"></h2>
             <p class="wf-subline"><b data-wf="name"></b> · <span data-wf="sub"></span></p>
             <p class="sc-desc" data-wf="desc"></p>
           </div>
