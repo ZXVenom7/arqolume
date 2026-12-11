@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /unused/
 
 Sitemap: https://arqolume.com/sitemap.xml
