@@ -11,6 +11,22 @@
   function still() { return reduce.matches || root.classList.contains('motion-paused'); }
   function el(tag, cls, html) { var n = doc.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
 
+  /* The studies are pictures of other sites, so the headline inside one is not a heading of this page:
+     after every mount it becomes a plain block with the same styling hooks (.pv-h1). The page keeps exactly one h1. */
+  if (!P.__flat) {
+    P.__flat = true;
+    var rawMount = P.mount;
+    P.mount = function (host) {
+      var ctl = rawMount.apply(this, arguments);
+      [].slice.call(host.querySelectorAll('h1,h2')).forEach(function (h) {
+        var n = doc.createElement('div'); n.className = 'pv-h1';
+        [].slice.call(h.attributes).forEach(function (a) { n.setAttribute(a.name, a.value); });
+        n.innerHTML = h.innerHTML; h.parentNode.replaceChild(n, h);
+      });
+      return ctl;
+    };
+  }
+
   var watchLines = window.ArqLines ? window.ArqLines.watch : function () {};
 
   if (!section || !P) return;
@@ -45,6 +61,7 @@
     chips.forEach(function (c) {
       var n = c[0] === 'all' ? list.length : list.filter(function (d) { return d.cat === c[0]; }).length;
       var b = el('button', 'pv-filter', c[1] + ' <i>' + n + '</i>'); b.type = 'button'; b.setAttribute('data-filter', c[0]);
+      b.setAttribute('data-label', c[1]);
       b.setAttribute('aria-label', c[1] + ', ' + n + ' ' + (n === 1 ? K.noun.slice(0, -1) : K.noun));
       b.addEventListener('click', function () { setFilter(kind, c[0], true); });
       filters.appendChild(b);
@@ -139,6 +156,35 @@
 
   /* ---- Kind and filter ------------------------------------------------------------------ */
   var showAll = {};
+  /* No row ends with a single card: a last row of one is fixed with one more column when that divides cleanly,
+     otherwise the final card becomes a wide feature row (picture on the left, text beside it). */
+  function balance(kind) {
+    var panel = panels[kind]; if (panel.hidden) return;
+    [].slice.call(panel.querySelectorAll('.pv-grid')).forEach(function (g) {
+      g.style.removeProperty('grid-template-columns'); g.style.removeProperty('--pvc');
+      [].slice.call(g.querySelectorAll('.pv-card--wide')).forEach(function (c) { c.classList.remove('pv-card--wide'); });
+      if (!g.offsetParent) return;
+      var vis = [].slice.call(g.querySelectorAll('.pv-card:not([hidden])')), n = vis.length;
+      var cols = getComputedStyle(g).gridTemplateColumns.split(' ').length;
+      if (cols < 2 || n <= cols || n % cols !== 1) return;
+      var c2 = cols + 1, max = g.classList.contains('pv-grid--app') ? 6 : 4;
+      if (c2 <= max && n % c2 !== 1) g.style.gridTemplateColumns = 'repeat(' + c2 + ', minmax(0, 1fr))';
+      else { g.style.setProperty('--pvc', cols); vis[n - 1].classList.add('pv-card--wide'); }
+    });
+  }
+  var balTimer = 0;
+  window.addEventListener('resize', function () { clearTimeout(balTimer); balTimer = setTimeout(function () { balance(state.kind); }, 120); });
+  /* Hero: three real studies in a slow drift, wide screens only (decorative, so hidden from assistive technology). */
+  var artEl = section.querySelector('[data-pv-art]'), artQ = window.matchMedia('(min-width: 1100px)');
+  function buildArt() {
+    if (!artEl || artEl.children.length || !artQ.matches) return;
+    ['queue', 'foldware', 'veloce'].forEach(function (id, i) {
+      var d = P.map[id]; if (!d) return;
+      var f = el('div', 'pv-hf pv-hf--' + (i + 1), frameHtml(d)); artEl.appendChild(f);
+      P.mount(f.querySelector('.pv-screen'), d, {});
+    });
+  }
+  if (artQ.addEventListener) artQ.addEventListener('change', buildArt);
   function narrowed() { return !!(state.goal || state.q); }
   /* Search is case-, accent- and spacing-insensitive ("aurele" finds Aurèle); every word must match, either in the
      reference's own text or, for a few buyer words, through the category it belongs to. */
@@ -174,8 +220,17 @@
   function describe() { return (state.q ? '\u201c' + state.q + '\u201d' : '') + (state.q && state.goal ? ' in ' : '') + (state.goal ? GOALS[state.goal].label : ''); }
   function applyFilter(kind) {
     var K = KINDS[kind], f = state.filter[kind], panel = panels[kind], shown = 0, total = 0, narrow = narrowed();
+    // a category with no match for the current search cannot stay selected
+    if (narrow && f !== 'all' && !P.list.some(function (d) { return d.kind === kind && d.cat === f && matches(d); })) f = state.filter[kind] = 'all';
     var flipEls = window.ArqFlip && !panel.hidden ? [].slice.call(panel.querySelectorAll('.pv-card, .pv-group-head')) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
-    [].slice.call(panel.querySelectorAll('.pv-filter')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === f)); });
+    [].slice.call(panel.querySelectorAll('.pv-filter')).forEach(function (b) {
+      var c = b.getAttribute('data-filter');
+      var n = P.list.filter(function (d) { return d.kind === kind && (c === 'all' || d.cat === c) && (!narrow || matches(d)); }).length;
+      b.setAttribute('aria-pressed', String(c === f));
+      b.querySelector('i').textContent = n;                       // counts follow the search and goal
+      b.hidden = narrow && c !== 'all' && !n;                      // a category with nothing to show is not offered
+      b.setAttribute('aria-label', b.getAttribute('data-label') + ', ' + n + ' ' + (n === 1 ? K.one : K.noun));
+    });
     [].slice.call(panel.querySelectorAll('.pv-group')).forEach(function (g) {
       var mine = f === 'all' || g.getAttribute('data-cat') === f, any = 0;
       var cs = [].slice.call(g.querySelectorAll('.pv-card'));
@@ -202,6 +257,7 @@
       countEl.textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references, a few from each category.';
     }
     var ab = panel.querySelector('.pv-all');
+    balance(kind);
     if (flipEls) window.ArqFlip.play(flipEls, flipWas);
     if (ab) { ab.hidden = narrow || f !== 'all'; ab.setAttribute('aria-pressed', String(!!showAll[kind])); ab.textContent = showAll[kind] ? 'Show fewer per category' : 'Show all ' + total + ' ' + K.one + ' references'; }
   }
@@ -242,6 +298,7 @@
     state.kind = kind; persist();
     kindBtns.forEach(function (b) { var on = b.getAttribute('data-kind') === kind; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
     for (var k in panels) panels[k].hidden = k !== kind;
+    balance(kind);
   }
   kindBtns.forEach(function (b, i) {
     b.addEventListener('click', function () { setKind(b.getAttribute('data-kind')); });
@@ -255,7 +312,7 @@
     state: state, cards: cards, kinds: KINDS, busy: false, onSelect: null,
     catLabel: catLabel, stop: stopPreview, setKind: setKind, setFilter: setFilter,
     /* The designs in the same category, in catalogue order. */
-    siblings: function (id) { var d = P.map[id]; return P.list.filter(function (x) { return x.kind === d.kind && x.cat === d.cat; }); },
+    siblings: function (id) { var d = P.map[id]; return P.list.filter(function (x) { return x.kind === d.kind && x.cat === d.cat && (!narrowed() || x === d || matches(x)); }); },
     /* Make sure a design's card is on show (right tab, and its category opened if the card sits past
        the first row); returns the card's button. */
     reveal: function (id) {
@@ -272,6 +329,6 @@
   /* ---- Start ------------------------------------------------------------------------------ */
   build('web'); build('app');
   [].slice.call(section.querySelectorAll('.pv-goal-row')).forEach(fadeEdges);
-  setKind(state.kind); applyNarrow();
+  setKind(state.kind); applyNarrow(); buildArt();
   section.classList.add('is-ready');
 })();
