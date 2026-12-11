@@ -378,7 +378,7 @@
       setTimeout(function () { frame.dispatchEvent(new Event('arq:dragend')); }, 0);
     }
     frame.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' || btn.getAttribute('aria-expanded') !== 'true') return;
+      if (e.pointerType === 'mouse' || btn.getAttribute('aria-expanded') !== 'true' || frame.classList.contains('is-orbit')) return;   // a drag on the live model turns it
       clearSwipe();
       g = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, vx: 0, t: e.timeStamp, lx: e.clientX, active: false, under: null, to: null };
     });
@@ -444,7 +444,7 @@
     // The default view uses the same file the loader fetches, so it is downloaded once.
     imgs.exploded.removeAttribute('srcset'); imgs.exploded.removeAttribute('sizes'); imgs.exploded.setAttribute('src', url('exploded'));
 
-    var shown = 'exploded', want = 'exploded', seq = 0, outTimer = 0;
+    var shown = 'exploded', want = 'exploded', still = 'exploded', seq = 0, outTimer = 0;
     function mark() {
       Object.keys(btns).forEach(function (v) {
         btns[v].setAttribute('aria-pressed', v === shown ? 'true' : 'false');
@@ -452,14 +452,18 @@
       });
     }
     function flip(v) {
-      var inn = imgs[v], out = imgs[shown];
-      clearTimeout(outTimer);
-      out.classList.remove('is-on'); out.classList.add('is-out'); out.setAttribute('aria-hidden', 'true');
-      inn.classList.remove('is-out'); inn.classList.add('is-on'); inn.removeAttribute('aria-hidden');
+      var inn = imgs[v], out = imgs[still];
+      if (inn !== out) {
+        clearTimeout(outTimer);
+        out.classList.remove('is-on'); out.classList.add('is-out'); out.setAttribute('aria-hidden', 'true');
+        inn.classList.remove('is-out'); inn.classList.add('is-on'); inn.removeAttribute('aria-hidden');
+        outTimer = setTimeout(function () { out.classList.remove('is-out'); }, 260);
+      }
+      still = v; if (shown === 'live') showLive(false);
       shown = v; mark();
-      outTimer = setTimeout(function () { out.classList.remove('is-out'); }, 260);
     }
     function choose(v) {
+      if (v === 'live') { chooseLive(); return; }
       if (!imgs[v]) return;
       want = v; var mine = ++seq; mark();
       if (status) status.textContent = '';
@@ -478,6 +482,79 @@
         if (status) status.textContent = btns[v].textContent + ' view could not be loaded. Showing the ' + btns[shown].textContent + ' view.';
       });
     }
+    /* Live 3D: the official emblem as a real mesh the visitor can turn. Offered only where WebGL exists; it is
+       fetched and started on request, and shown once it has drawn its first frame. */
+    var liveHost = null, liveCtl = null, liveP = null, frameEl = box.closest('.service-visual') || box.parentNode, note = $('.note', frameEl), NOTE = note ? note.textContent : '';
+    function showLive(on) {
+      liveHost.classList.toggle('is-on', on); frameEl.classList.toggle('is-orbit', on);
+      liveHost.tabIndex = on ? 0 : -1; if (on) liveHost.removeAttribute('aria-hidden'); else liveHost.setAttribute('aria-hidden', 'true');
+      if (note) note.textContent = on ? 'ARQOLUME emblem · live 3D · drag to rotate' : NOTE;
+      if (liveCtl) liveCtl.enable(on);
+    }
+    function need(src, have) {
+      return new Promise(function (res, rej) {
+        if (have()) return res();
+        var sc = doc.createElement('script'); sc.src = src; sc.async = true;
+        sc.onload = function () { if (have()) res(); else rej(new Error('script')); };
+        sc.onerror = function () { rej(new Error('script')); };
+        doc.head.appendChild(sc);
+      });
+    }
+    function liveLost() {
+      if (liveCtl) { try { liveCtl.destroy(); } catch (e) {} if (liveCtl.canvas && liveCtl.canvas.parentNode) liveCtl.canvas.parentNode.removeChild(liveCtl.canvas); }
+      liveCtl = null; liveP = null;
+      if (shown !== 'live') return;
+      seq++; showLive(false); shown = want = still; mark();
+      if (status) status.textContent = 'The 3D view stopped. Showing the ' + btns[shown].textContent + ' view.';
+    }
+    function liveReady() {
+      if (liveP) return liveP;
+      var a = $('[data-emblem][data-three]'), p = new Promise(function (res, rej) {
+        if (!a) return rej(new Error('paths'));
+        var t = setTimeout(function () { rej(new Error('timeout')); }, 12000);
+        need(a.getAttribute('data-three'), function () { return !!window.THREE; }).then(function () {
+          return need(a.getAttribute('data-emblem'), function () { return !!window.ArqEmblem; });
+        }).then(function () {
+          if (liveCtl) { clearTimeout(t); return res(); }
+          liveCtl = window.ArqEmblem.mount(liveHost, { frame: 'square', orbit: true, bg: '#0a0713', isPaused: window.ArqMotion.paused,
+            onFirstFrame: function () { clearTimeout(t); res(); }, onLost: liveLost });
+          if (!liveCtl) { clearTimeout(t); return rej(new Error('webgl')); }
+          window.ArqMotion.on(function () { if (liveCtl) liveCtl.wake(); });
+        }).catch(function (e) { clearTimeout(t); rej(e); });
+      });
+      liveP = p; p.catch(function () { if (liveP === p) liveP = null; });
+      return p;
+    }
+    function chooseLive() {
+      want = 'live'; var mine = ++seq; mark();
+      if (status) status.textContent = '';
+      if (shown === 'live') return;
+      liveReady().then(function () {
+        if (mine !== seq) return;
+        shown = 'live'; showLive(true); mark();
+      }, function () {
+        if (mine !== seq) return;
+        want = shown; mark();
+        if (status) status.textContent = 'The 3D view could not be loaded. Showing the ' + btns[shown].textContent + ' view.';
+      });
+    }
+    if (webglAvailable() && $('[data-emblem][data-three]')) {
+      liveHost = doc.createElement('div'); liveHost.className = 'sv-live'; liveHost.tabIndex = -1;
+      liveHost.setAttribute('role', 'group'); liveHost.setAttribute('aria-roledescription', '3D model'); liveHost.setAttribute('aria-hidden', 'true');
+      liveHost.setAttribute('aria-label', 'ARQOLUME emblem, a live 3D model. Drag to rotate it, or use the arrow keys. Home resets the view.');
+      box.appendChild(liveHost);
+      liveHost.addEventListener('keydown', function (e) {
+        if (!liveCtl || shown !== 'live') return;
+        var k = e.key;
+        if (k === 'ArrowLeft') liveCtl.turn(-0.262, 0); else if (k === 'ArrowRight') liveCtl.turn(0.262, 0);
+        else if (k === 'ArrowUp') liveCtl.turn(0, -0.12); else if (k === 'ArrowDown') liveCtl.turn(0, 0.12);
+        else if (k === 'Home') liveCtl.reset(); else return;
+        e.preventDefault();
+      });
+      var lb = doc.createElement('button'); lb.type = 'button'; lb.setAttribute('data-view', 'live'); lb.setAttribute('aria-pressed', 'false'); lb.textContent = 'Live 3D';
+      sw.insertBefore(lb, status || null); btns.live = lb; order.push(lb);
+      sw.setAttribute('aria-label', 'Study view');
+    }
     order.forEach(function (b, i) {
       b.addEventListener('click', function () { choose(b.getAttribute('data-view')); });
       b.addEventListener('keydown', function (e) {
@@ -492,7 +569,7 @@
       var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); warm(); } }, { rootMargin: '700px 0px' });
       io.observe(sec);
     } else warm();
-    window.ArqOptic = { state: function () { return { shown: shown, want: want, size: size }; } };
+    window.ArqOptic = { state: function () { return { shown: shown, want: want, size: size, still: still, live: liveCtl ? liveCtl.angle() : null }; } };
   })();
 
   /* Pause decorative loops (CSS loops, the hero light sweep, the device tilt) ------------ */

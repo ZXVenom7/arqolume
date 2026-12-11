@@ -15,6 +15,8 @@
  * window.ArqEmblem.mount(container, options) returns a controller, or null if WebGL fails.
  *   options.frame      'square' (hero, 1:1) | 'tall' (4:5) | 'intro' (loader clip, feet near the bottom edge)
  *   options.backdrop   true adds the ribbons
+ *   options.orbit      true: the visitor turns the emblem (drag, or the controller's turn()); no page-pointer or
+ *                      scroll response. It turns slowly by itself until first touched.
  *   options.anchor     element whose box is the emblem's square frame inside a larger container
  *   options.anchorRect [centreX, centreY, size] in container pixels (stills)
  *   options.still      { t, intro, pose, shot, clock, emblem } renders one frame and stops
@@ -516,12 +518,13 @@
     var raf = 0, last = 0, clock = 0, visible = !document.hidden, onscreen = true, lost = false, firstFrame = true;
     var slow = 0, ratio = renderer.getPixelRatio();
     var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, scr = { v: 0, tv: 0 };
+    var orbit = !!options.orbit, enabled = true, orb = { yaw: 0, pitch: 0, v: 0, drag: false, touched: false, lx: 0, ly: 0, lt: 0 };
     var FRAME_MS = coarse ? 1000 / 30 : 1000 / 60;   // the sweep is slow; touch devices render at 30 fps
 
     function animating() { return !reduced && !isPaused(); }
     function frameTick(now) {
       raf = 0;
-      if (lost || !visible || !onscreen) return;
+      if (lost || !visible || !onscreen || !enabled) return;
       if (last && now - last < FRAME_MS - 2) { request(); return; }
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       // A struggling GPU gets fewer pixels rather than a stuttering page.
@@ -542,15 +545,23 @@
       poseBackdrop(clock, animating() ? dt : 0);
       var k = 1 - Math.exp(-dt * 4.5);
       ptr.x += (ptr.tx - ptr.x) * k; ptr.y += (ptr.ty - ptr.y) * k;
-      pointerGroup.rotation.y = ptr.x * 0.07;   // ±4°
-      pointerGroup.rotation.x = ptr.y * 0.045;  // ±2.6°
+      if (orbit) {
+        if (!orb.drag) {
+          if (animating() && !orb.touched) orb.yaw += dt * 0.35;        // an unprompted slow turn, until the visitor takes over
+          orb.yaw += orb.v * dt; orb.v *= Math.exp(-dt * 3); if (Math.abs(orb.v) < 0.02) orb.v = 0;
+        }
+        pointerGroup.rotation.y = orb.yaw; pointerGroup.rotation.x = orb.pitch;
+      } else {
+        pointerGroup.rotation.y = ptr.x * 0.07;   // ±4°
+        pointerGroup.rotation.x = ptr.y * 0.045;  // ±2.6°
+      }
       scr.v += (scr.tv - scr.v) * (1 - Math.exp(-dt * 7));
       scrollGroup.rotation.y = -scr.v * 0.35;
       scrollGroup.position.y = scr.v * 0.4;
       renderer.render(scene, camera);
       if (firstFrame) { firstFrame = false; if (options.onFirstFrame) options.onFirstFrame(); }
       var settled = !animating() && pulse < 0 &&
-        Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015;
+        Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015 && !orb.drag && orb.v === 0;
       if (!settled) request(); else last = 0;
     }
     function request() { if (!raf && !lost) raf = requestAnimationFrame(frameTick); }
@@ -578,19 +589,52 @@
     function onResize() { resize(); request(); }
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (options.onLost) options.onLost(); });
 
-    if (finePointer && !reduced) {
+    if (finePointer && !reduced && !orbit) {
       window.addEventListener('pointermove', onPointer, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
     }
-    window.addEventListener('scroll', onScroll, { passive: true });
+    if (!orbit) window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVis);
-    onScroll();
+    function clampPitch(v) { return v < -0.5 ? -0.5 : v > 0.5 ? 0.5 : v; }
+    if (orbit) {
+      // One full drag across the frame is about three quarters of a turn. Release keeps a little momentum.
+      container.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        orb.drag = true; orb.touched = true; orb.v = 0; orb.lx = e.clientX; orb.ly = e.clientY; orb.lt = e.timeStamp;
+        try { container.setPointerCapture(e.pointerId); } catch (x) {}
+        request();
+      });
+      container.addEventListener('pointermove', function (e) {
+        if (!orb.drag) return;
+        var w = container.clientWidth || 1, dy = (e.clientX - orb.lx) / w * Math.PI * 1.5, ms = Math.max(1, e.timeStamp - orb.lt);
+        orb.yaw += dy; orb.pitch = clampPitch(orb.pitch + (e.clientY - orb.ly) / w * 1.6);
+        orb.v = 0.6 * orb.v + 0.4 * dy / (ms / 1000);
+        orb.lx = e.clientX; orb.ly = e.clientY; orb.lt = e.timeStamp;
+        request();
+      });
+      var orbEnd = function (e) {
+        if (!orb.drag) return;
+        orb.drag = false;
+        orb.v = reduced || isPaused() || e.timeStamp - orb.lt > 90 ? 0 : Math.max(-6, Math.min(6, orb.v));
+        request();
+      };
+      container.addEventListener('pointerup', orbEnd); container.addEventListener('pointercancel', orbEnd); container.addEventListener('lostpointercapture', orbEnd);
+      if ('ResizeObserver' in window) new ResizeObserver(function () { resize(); last = 0; request(); }).observe(container);
+    } else onScroll();
     request();
 
     return {
       canvas: canvas,
       wake: function () { last = 0; request(); },     // call after the pause toggle changes
+      turn: function (yaw, pitch) {                   // keyboard: eased when motion is allowed, immediate otherwise
+        orb.touched = true;
+        if (reduced || isPaused()) orb.yaw += yaw; else orb.v += yaw * 3;
+        orb.pitch = clampPitch(orb.pitch + (pitch || 0)); last = 0; request();
+      },
+      reset: function () { orb.yaw = 0; orb.pitch = 0; orb.v = 0; last = 0; request(); },
+      enable: function (on) { enabled = !!on; if (enabled) { last = 0; request(); } },
+      angle: function () { return { yaw: orb.yaw, pitch: orb.pitch, v: orb.v, touched: orb.touched, drag: orb.drag }; },
       pulse: function () { if (ribbons.length && animating()) { pulse = 0; glintTheta = -Math.PI / 2; request(); } },
       destroy: function () {
         io.disconnect();
