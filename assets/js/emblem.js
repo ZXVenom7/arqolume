@@ -521,11 +521,134 @@
     var orbit = !!options.orbit, enabled = true, orb = { yaw: 0, pitch: 0, v: 0, drag: false, touched: false, lx: 0, ly: 0, lt: 0 };
     var FRAME_MS = coarse ? 1000 / 30 : 1000 / 60;   // the sweep is slow; touch devices render at 30 fps
 
+    /* Interactive hero: the visitor turns the real mesh -----------------------------------------
+       click or tap: one full turn about the emblem's own vertical axis (2 s), opened by a violet pulse
+       drag: free yaw with momentum, pitch within +-14 degrees (mouse and pen; a vertical touch drag scrolls)
+       sphere: a click on it sends one pulse of violet light over the metal
+       4 s after the last input the emblem eases back to its rest pose
+       With reduced motion or the pause control: no drift, no momentum, no return; a click steps 45 degrees. */
+    var inter = !!options.interactive && !orbit, handle = inter ? options.handle : null;
+    var TAU = Math.PI * 2, SPIN_S = 2, BACK_S = 1.5, IDLE_MS = 4000, PITCH = 0.24;
+    var act = { yaw: 0, pitch: 0, v: 0, drag: false, moved: false, id: -1, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, spin: null, back: null,
+      idleAt: 0, hover: 0, hoverT: 0, orbP: -1, lightP: -1, calmQ: 0, used: false, spins: 0, pulses: 0 };
+    var nowMs = 0, feetY = -2.1, shadow = null, ring = null, ray = null, ndc = null, dotWorld = null;
+    if (inter) {
+      left.children[0].geometry.computeBoundingBox();
+      feetY = left.children[0].geometry.boundingBox.min.y * S;
+      // Contact shadow: two soft patches under the feet, on the plinth, that turn with the emblem.
+      var sc = document.createElement('canvas'); sc.width = 256; sc.height = 128;
+      var sg = sc.getContext('2d');
+      [-1, 1].forEach(function (side) {
+        var cx = 128 + side * 62, g2 = sg.createRadialGradient(cx, 64, 2, cx, 64, 46);
+        g2.addColorStop(0, 'rgba(0,0,0,0.9)'); g2.addColorStop(0.55, 'rgba(0,0,0,0.42)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+        sg.fillStyle = g2; sg.fillRect(0, 0, 256, 128);
+      });
+      shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false, fog: false, toneMapped: false }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = feetY - 0.004; shadow.renderOrder = -1;
+      var shadowGroup = new THREE.Group(); shadowGroup.add(shadow); pointerGroup.add(shadowGroup); shadow.userData.group = shadowGroup;
+      // One thin ring of light for the sphere's pulse; it faces the camera.
+      ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.012, 8, 96),
+        new THREE.MeshBasicMaterial({ color: 0xa58bff, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
+      ring.visible = false; scene.add(ring);
+      ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); dotWorld = new THREE.Vector3();
+    }
+    function calm() { return reduced || isPaused(); }
+    function busy() { return act.drag || !!act.spin || !!act.back || act.v !== 0 || act.orbP >= 0 || act.lightP >= 0 || Math.abs(act.hoverT - act.hover) > 0.002 || (act.idleAt > 0 && !calm()); }
+    function envelope(x) { return x < 0 || x >= 1 ? 0 : Math.min(1, x / 0.1) * (1 - x) * (1 - x); }   // quick rise, long fall
+    function emit(name) { if (options.onAct) { try { options.onAct(name); } catch (e) {} } }
+    function used() { if (!act.used) { act.used = true; emit('use'); } }
+    function home() { return Math.round(act.yaw / TAU) * TAU; }
+    function spin() {
+      used();
+      if (act.spin) return false;
+      act.v = 0; act.back = null; act.lightP = 0; act.spins++;
+      if (calm()) { act.yaw += TAU / 8; act.idleAt = 0; }
+      else act.spin = { from: act.yaw, to: home() + TAU, p0: act.pitch, t: 0 };
+      emit('spin'); last = last || 0; request();
+      return true;
+    }
+    function pulseOrb() { used(); act.orbP = 0; act.pulses++; emit('orb'); request(); return true; }
+    function goHome() {
+      act.v = 0; act.spin = null; act.idleAt = 0;
+      if (calm()) { act.yaw = 0; act.pitch = 0; act.back = null; }
+      else if (Math.abs(act.yaw - home()) > 0.001 || Math.abs(act.pitch) > 0.001) act.back = { y0: act.yaw, y1: home(), p0: act.pitch, t: 0 };
+      request();
+    }
+    function nudge(yaw, pitch) {
+      used(); act.spin = null; act.back = null;
+      if (calm()) act.yaw += yaw; else act.v = Math.max(-7, Math.min(7, act.v + yaw * 4));
+      act.pitch = Math.max(-PITCH, Math.min(PITCH, act.pitch + (pitch || 0)));
+      act.idleAt = performance.now() + IDLE_MS; request();
+    }
+    // Advances the interaction by dt and writes it into the pose.
+    function stepAct(p, dt) {
+      var still = calm();
+      act.hover += (act.hoverT - act.hover) * (dt ? 1 - Math.exp(-dt * 7) : 1);
+      if (act.spin) {
+        act.spin.t += dt / SPIN_S;
+        var u = act.spin.t >= 1 ? 1 : easeInOutCubic(act.spin.t);
+        act.yaw = lerp(act.spin.from, act.spin.to, u); act.pitch = lerp(act.spin.p0, 0, u);
+        if (act.spin.t >= 1) { act.spin = null; act.yaw = 0; act.pitch = 0; act.idleAt = 0; emit('rest'); }
+      } else if (!act.drag) {
+        if (act.v) { act.yaw += act.v * dt; act.v *= Math.exp(-dt * 2.4); if (Math.abs(act.v) < 0.03) act.v = 0; }
+        if (act.back) {
+          act.back.t += dt / BACK_S;
+          var b = act.back.t >= 1 ? 1 : easeInOutCubic(act.back.t);
+          act.yaw = lerp(act.back.y0, act.back.y1, b); act.pitch = lerp(act.back.p0, 0, b);
+          if (act.back.t >= 1) { act.back = null; act.yaw = 0; act.pitch = 0; emit('rest'); }
+        } else if (!still && act.idleAt && act.v === 0 && nowMs >= act.idleAt) goHome();
+      }
+      // The idle drift fades out while the visitor has the emblem, and back in at rest.
+      var away = act.drag || act.spin || act.back || act.v || Math.abs(act.yaw) > 0.0005 || Math.abs(act.pitch) > 0.0005 ? 1 : 0;
+      act.calmQ += ((away ? 0 : 1) - act.calmQ) * (dt ? 1 - Math.exp(-dt * 2.5) : 1);
+      var drift = still ? 0 : act.calmQ * 0.035 * Math.sin(clock * TAU / 11);           // +-2 degrees, 11 s
+      p.rotY += act.yaw + drift; p.rotX += act.pitch;
+      if (!still) p.dotY += 0.03 * Math.sin(clock * TAU / 5.4);                           // the sphere levitates
+      p.dotY += 0.02 * act.hover;
+      if (act.lightP >= 0) { act.lightP += dt / 0.95; if (act.lightP >= 1) act.lightP = -1; }
+      if (act.orbP >= 0) { act.orbP += dt / 1.15; if (act.orbP >= 1) act.orbP = -1; }
+      var le = envelope(act.lightP);
+      p.glow = (p.glow == null ? 1 : p.glow) * (1 + 0.4 * act.hover) + 1.5 * le;
+      p.expo = (p.expo == null ? 1 : p.expo) * (1 + 0.05 * le);
+    }
+    // After setPose: keep the feet on the plinth while pitched, place the shadow, light the sphere's pulse.
+    function afterAct(p) {
+      var th = p.rotX, th0 = REST.rotX;
+      poseGroup.position.y += feetY * (1 - Math.cos(th)) - feetY * (1 - Math.cos(th0));
+      poseGroup.position.z = -feetY * Math.sin(th) + feetY * Math.sin(th0);
+      var sgp = shadow.userData.group; sgp.rotation.set(REST.rotX, p.rotY, 0); sgp.position.y = poseGroup.position.y;
+      var oe = envelope(act.orbP);
+      if (oe > 0) {
+        glowLight.intensity += 11 * oe; glowLight.distance = 3.2 + 2.4 * oe;
+        dotMat.emissiveIntensity += 1.25 * oe; dot.scale.setScalar(1 + 0.05 * oe);
+        rimL.intensity += 0.8 * oe; rimR.intensity += 0.5 * oe;
+      } else { glowLight.distance = 3.2; dot.scale.setScalar(1); }
+      if (act.orbP >= 0 && act.orbP < 0.75) {
+        var k = act.orbP / 0.75;
+        dot.getWorldPosition(dotWorld); ring.position.copy(dotWorld); ring.quaternion.copy(camera.quaternion);
+        ring.scale.setScalar(0.9 + 2.3 * easeOutCubic(k)); ring.material.opacity = 0.8 * (1 - k) * (1 - k); ring.visible = true;
+      } else ring.visible = false;
+    }
+    // What a click at this point lands on: the sphere, or the emblem as a whole.
+    function hitAt(x, y) {
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return 'body';
+      ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+      scene.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+      var hits = ray.intersectObjects([dot, left.children[0], right.children[0]], false);
+      if (hits.length) return hits[0].object === dot ? 'orb' : 'body';
+      dot.getWorldPosition(dotWorld);
+      return ray.ray.distanceToPoint(dotWorld) < 8 * S * 1.6 ? 'orb' : 'body';     // a near miss in the gap still counts
+    }
+
     function animating() { return !reduced && !isPaused(); }
     function frameTick(now) {
       raf = 0;
       if (lost || !visible || !onscreen || !enabled) return;
-      if (last && now - last < FRAME_MS - 2) { request(); return; }
+      // Touch devices idle at 30 fps; while the visitor has the emblem (or it is turning) every frame is drawn.
+      var hot = inter && (act.drag || act.spin || act.back || act.v !== 0 || act.orbP >= 0 || act.lightP >= 0);
+      if (last && now - last < (hot ? 1000 / 60 : FRAME_MS) - 2) { request(); return; }
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       // A struggling GPU gets fewer pixels rather than a stuttering page.
       if (last && now - last > 48) { if (++slow > 24 && ratio > 0.75) { ratio = Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
@@ -540,7 +663,10 @@
         var e1 = (clock - 0.4) / 2.4;
         if (e1 > 0 && e1 < 1) { p.key += 0.55 * Math.sin(Math.PI * e1); p.dotY += 0.026 * Math.sin(Math.PI * 2 * e1) * (1 - e1); }
       }
+      nowMs = now;
+      if (inter) stepAct(p, dt);
       setPose(p);
+      if (inter) afterAct(p);
       if (!animating()) pulse = -1;            // paused mid-pulse: drop it, so the loop can stop
       poseBackdrop(clock, animating() ? dt : 0);
       var k = 1 - Math.exp(-dt * 4.5);
@@ -552,8 +678,9 @@
         }
         pointerGroup.rotation.y = orb.yaw; pointerGroup.rotation.x = orb.pitch;
       } else {
-        pointerGroup.rotation.y = ptr.x * 0.07;   // ±4°
-        pointerGroup.rotation.x = ptr.y * 0.045;  // ±2.6°
+        var gain = inter ? 1 + 1.3 * act.hover : 1;   // the tilt deepens while the pointer is on the emblem
+        pointerGroup.rotation.y = ptr.x * 0.07 * gain;   // ±4°
+        pointerGroup.rotation.x = ptr.y * 0.045 * gain;  // ±2.6°
       }
       scr.v += (scr.tv - scr.v) * (1 - Math.exp(-dt * 7));
       scrollGroup.rotation.y = -scr.v * 0.35;
@@ -561,13 +688,13 @@
       renderer.render(scene, camera);
       if (firstFrame) { firstFrame = false; if (options.onFirstFrame) options.onFirstFrame(); }
       var settled = !animating() && pulse < 0 &&
-        Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015 && !orb.drag && orb.v === 0;
+        Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015 && !orb.drag && orb.v === 0 && !(inter && busy());
       if (!settled) request(); else last = 0;
     }
     function request() { if (!raf && !lost) raf = requestAnimationFrame(frameTick); }
     function clampUnit(v) { return v < -1 ? -1 : v > 1 ? 1 : v; }
     function onPointer(e) {
-      if (isPaused()) return;
+      if (isPaused() || (inter && act.drag && act.moved)) return;
       var r = (anchor || container).getBoundingClientRect();
       ptr.tx = clampUnit(((e.clientX - r.left) / r.width) * 2 - 1);
       ptr.ty = clampUnit(((e.clientY - r.top) / r.height) * 2 - 1);
@@ -588,6 +715,7 @@
     function onVis() { visible = !document.hidden; if (visible) { last = 0; request(); } }
     function onResize() { resize(); request(); }
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (options.onLost) options.onLost(); });
+    canvas.addEventListener('webglcontextrestored', function () { lost = false; last = 0; firstFrame = true; request(); });
 
     if (finePointer && !reduced && !orbit) {
       window.addEventListener('pointermove', onPointer, { passive: true });
@@ -622,6 +750,59 @@
       container.addEventListener('pointerup', orbEnd); container.addEventListener('pointercancel', orbEnd); container.addEventListener('lostpointercapture', orbEnd);
       if ('ResizeObserver' in window) new ResizeObserver(function () { resize(); last = 0; request(); }).observe(container);
     } else onScroll();
+    var listeners = [];
+    function on(el, type, fn, opt) { el.addEventListener(type, fn, opt); listeners.push([el, type, fn, opt]); }
+    if (inter && handle) {
+      var endDrag = function (e, click) {
+        if (!act.drag || (e && e.pointerId !== act.id)) return;
+        act.drag = false; handle.classList.remove('is-grabbing');
+        try { handle.releasePointerCapture(act.id); } catch (x) {}
+        if (click && !act.moved) { if (hitAt(e.clientX, e.clientY) === 'orb') pulseOrb(); else spin(); }
+        else if (act.moved) act.v = calm() || !e || e.timeStamp - act.lt > 90 ? 0 : Math.max(-7, Math.min(7, act.v));
+        if (act.moved || Math.abs(act.yaw) > 0.0005) act.idleAt = performance.now() + IDLE_MS;
+        emit('release'); last = last || 0; request();
+      };
+      on(handle, 'pointerdown', function (e) {
+        if (e.button || act.drag) return;
+        used();
+        act.drag = true; act.moved = false; act.id = e.pointerId; act.sx = act.lx = e.clientX; act.sy = act.ly = e.clientY; act.lt = e.timeStamp;
+        try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+        request();
+      });
+      on(handle, 'pointermove', function (e) {
+        if (!act.drag || e.pointerId !== act.id) return;
+        if (!act.moved) {
+          var far = Math.abs(e.clientX - act.sx) + Math.abs(e.clientY - act.sy);
+          if (far < (e.pointerType === 'mouse' ? 4 : 8)) return;
+          // It is a drag: it takes over from a running turn or return, from where the emblem is now.
+          act.moved = true; act.spin = null; act.back = null; act.v = 0; act.idleAt = 0;
+          ptr.tx = 0; ptr.ty = 0; act.lx = e.clientX; act.ly = e.clientY; act.lt = e.timeStamp;
+          handle.classList.add('is-grabbing'); emit('drag');
+          return;
+        }
+        var w = canvas.clientWidth || 1, dyaw = (e.clientX - act.lx) / w * Math.PI * 1.25, ms = Math.max(1, e.timeStamp - act.lt);
+        act.yaw += dyaw;
+        if (e.pointerType !== 'touch') act.pitch = Math.max(-PITCH, Math.min(PITCH, act.pitch + (e.clientY - act.ly) / w * 1.1));
+        act.v = 0.55 * act.v + 0.45 * dyaw / (ms / 1000);
+        act.lx = e.clientX; act.ly = e.clientY; act.lt = e.timeStamp;
+        request();
+      });
+      on(handle, 'pointerup', function (e) { endDrag(e, true); });
+      on(handle, 'pointercancel', function (e) { endDrag(e, false); });
+      on(handle, 'lostpointercapture', function (e) { endDrag(e, false); });
+      on(handle, 'pointerenter', function (e) { if (e.pointerType === 'mouse') { act.hoverT = 1; request(); } });
+      on(handle, 'pointerleave', function () { act.hoverT = 0; request(); });
+      on(handle, 'click', function (e) { if (e.detail === 0) spin(); });          // keyboard and assistive activation
+      on(handle, 'keydown', function (e) {
+        var k = e.key;
+        if (k === 'ArrowLeft') nudge(-0.3, 0); else if (k === 'ArrowRight') nudge(0.3, 0);
+        else if (k === 'ArrowUp') nudge(0, -0.06); else if (k === 'ArrowDown') nudge(0, 0.06);
+        else if (k === 'Home' || k === 'Escape') { used(); goHome(); }
+        else return;
+        e.preventDefault();
+      });
+      on(handle, 'dragstart', function (e) { e.preventDefault(); });
+    }
     request();
 
     return {
@@ -636,7 +817,23 @@
       enable: function (on) { enabled = !!on; if (enabled) { last = 0; request(); } },
       angle: function () { return { yaw: orb.yaw, pitch: orb.pitch, v: orb.v, touched: orb.touched, drag: orb.drag }; },
       pulse: function () { if (ribbons.length && animating()) { pulse = 0; glintTheta = -Math.PI / 2; request(); } },
+      spin: function () { return inter ? spin() : false; },
+      pulseOrb: function () { return inter ? pulseOrb() : false; },
+      home: function () { if (inter) goHome(); },
+      hit: function (x, y) { return inter ? hitAt(x, y) : null; },
+      act: function () {
+        return { yaw: act.yaw, pitch: act.pitch, v: act.v, drag: act.drag && act.moved, spinning: !!act.spin, returning: !!act.back, hover: act.hover,
+          orb: act.orbP >= 0, light: act.lightP >= 0, used: act.used, spins: act.spins, pulses: act.pulses, idle: act.idleAt > 0, lost: lost,
+          rotY: poseGroup.rotation.y, rotX: poseGroup.rotation.x, dotY: dot.position.y, glow: glowLight.intensity, ratio: renderer.getPixelRatio(),
+          tris: renderer.info.render.triangles, calls: renderer.info.render.calls, frames: renderer.info.render.frame };
+      },
       destroy: function () {
+        listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
+        scene.traverse(function (o) {
+          if (o.geometry) o.geometry.dispose();
+          var m = o.material; (m ? (m.length ? m : [m]) : []).forEach(function (x) { for (var q in x) { if (x[q] && x[q].isTexture) x[q].dispose(); } x.dispose(); });
+        });
+        if (scene.environment) scene.environment.dispose();
         io.disconnect();
         window.removeEventListener('pointermove', onPointer);
         window.removeEventListener('scroll', onScroll);

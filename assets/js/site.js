@@ -630,39 +630,67 @@
     catch (e) { return false; }
   }
   var hero = art && art.closest('.hero'), stage = hero && hero.querySelector('.hero-stage');
-  var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false;
-  function setLive(on) { if (hero) hero.classList.toggle('is-live', !!on); }
+  var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false, backdrop = null;
+  var grab = $('[data-hero-grab]'), hint = $('[data-hero-hint]'), floor = $('.hero-floor');
+  function setLive(on) {
+    if (!hero) return;
+    hero.classList.toggle('is-live', !!on);
+    // The grab area and its hint exist only while the real mesh is on screen; the poster is not a control.
+    if (grab) grab.hidden = !on;
+    if (hint) hint.hidden = !on;
+  }
+  function heroUsed() { try { return sessionStorage.getItem('arq-hero-used') === '1'; } catch (e) { return false; } }
+  function floorLight(peak, ms) {
+    if (!floor || !floor.animate) return;
+    floor.animate([{ opacity: 0 }, { opacity: peak, offset: 0.12 }, { opacity: 0 }], { duration: ms, easing: 'ease-out' });
+  }
+  function onHeroAct(name) {
+    if (name === 'use') { if (hint) hint.classList.add('is-used'); try { sessionStorage.setItem('arq-hero-used', '1'); } catch (e) {} }
+    else if (name === 'orb') floorLight(0.95, 1150);       // the sphere's pulse reaches the plinth
+    else if (name === 'spin') floorLight(0.45, 950);
+  }
+  if (hint && heroUsed()) hint.classList.add('is-used');
   function lowPower() {
     var conn = navigator.connection;
     return !!(conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   }
   function startEmblem() {
-    // The poster stays on phones, with reduced motion, on low-power or metered devices, and without WebGL.
-    if (!art || !stage || heroCtl || reduceMotion.matches || !liveQ.matches || lowPower() || !webglAvailable()) return;
+    // The poster stays on low-power or metered devices and without WebGL. With reduced motion the mesh is
+    // still there to turn by hand; it just never moves by itself.
+    if (!art || !stage || heroCtl || lowPower() || !webglAvailable()) return;
     if (!(window.CSS && CSS.supports && CSS.supports('width', '1cqw'))) return;     // the live frame is placed with container units
     var src = art.getAttribute('data-three'), emb = art.getAttribute('data-emblem');
-    // The empty stage is fetched first; the baked emblem only leaves once the live one has drawn a frame.
-    var empty = new Image(), ready = 0;
-    empty.className = 'stage-img stage-empty'; empty.alt = ''; empty.decoding = 'async';
+    // The artwork without its baked emblem is fetched first; the baked emblem only leaves once the live one
+    // has drawn a frame. From 768px that is the whole empty stage. Below it the portrait artwork stays and a
+    // small patch covers the emblem in it: nothing large is painted late, so the largest paint stays early.
+    var empty = new Image(), cover = new Image(), ready = 0, placed = false;
+    empty.className = 'stage-img stage-empty'; cover.className = 'stage-patch';
+    [empty, cover].forEach(function (im) { im.alt = ''; im.decoding = 'async'; im.onload = function () { if (placed) return; placed = true; go(); }; });
+    backdrop = function () {
+      var im = liveQ.matches ? empty : cover;
+      if (!im.getAttribute('src')) im.src = art.getAttribute(!liveQ.matches ? 'data-stage-patch' : stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? 'data-stage-small' : 'data-stage');
+    };
     function go() {
       if (++ready < 2 || heroCtl || !window.ArqEmblem) return;
       try {
         heroCtl = window.ArqEmblem.mount(art, {
           frame: 'square',
+          interactive: true, handle: grab, onAct: onHeroAct,
           isPaused: window.ArqMotion.paused,
-          onFirstFrame: function () { heroLost = false; setLive(liveQ.matches); },
+          onFirstFrame: function () { heroLost = false; setLive(true); },
           onLost: function () { heroLost = true; setLive(false); }      // context lost: the poster returns
         });
       } catch (e) { heroCtl = null; }
       if (!heroCtl) { setLive(false); return; }
+      art.__ctl = heroCtl;
       window.ArqMotion.on(function () { heroCtl.wake(); });
     }
-    empty.onload = function () { stage.insertBefore(empty, stage.firstChild); go(); };
-    empty.src = art.getAttribute(stage.clientWidth * Math.min(window.devicePixelRatio || 1, 2) <= 1000 ? 'data-stage-small' : 'data-stage');
+    stage.insertBefore(empty, stage.firstChild); stage.insertBefore(cover, art);
+    backdrop();
     loadScript(src, function () { loadScript(emb, go); });
   }
-  // Below 768px the stage shows the portrait poster only; crossing the breakpoint swaps cleanly.
-  function onLiveQ() { if (heroCtl) setLive(liveQ.matches && !heroLost); else if (liveQ.matches) schedule(); }
+  // Crossing 768px swaps the artwork (portrait or landscape) under the same live emblem.
+  function onLiveQ() { if (backdrop) backdrop(); if (heroCtl) heroCtl.wake(); }
   if (liveQ.addEventListener) liveQ.addEventListener('change', onLiveQ);
   function loadScript(src, cb) {
     if (!src) return;
