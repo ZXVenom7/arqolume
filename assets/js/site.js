@@ -22,10 +22,11 @@
 
   /* Mobile menu: Escape, focus trap, focus return, scroll position kept ------------- */
   var menu = $('#mobile-menu'), openBtn = $('.menu-btn'), closeBtn = menu && $('.close-btn', menu);
-  var lastFocus = null;
+  var lastFocus = null, menuT = 0;
   function focusables() { return $$('a[href], button:not([disabled])', menu); }
   function openMenu() {
     lastFocus = doc.activeElement;
+    clearTimeout(menuT); menu.classList.remove('is-closing');
     menu.hidden = false;
     doc.body.classList.add('menu-open');
     openBtn.setAttribute('aria-expanded', 'true');
@@ -33,8 +34,9 @@
     doc.addEventListener('keydown', menuKeys);
   }
   function closeMenu(returnFocus) {
-    if (menu.hidden) return;
-    menu.hidden = true;
+    if (menu.hidden || menu.classList.contains('is-closing')) return;
+    if (motionOff()) menu.hidden = true;
+    else { menu.classList.add('is-closing'); menuT = setTimeout(function () { menu.hidden = true; menu.classList.remove('is-closing'); }, 160); }
     doc.body.classList.remove('menu-open');
     openBtn.setAttribute('aria-expanded', 'false');
     doc.removeEventListener('keydown', menuKeys);
@@ -77,6 +79,7 @@
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         navLinks.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('data-section') === en.target.id); });
+        if (window.ArqNavInk) window.ArqNavInk();
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     sections.forEach(function (s) { spy.observe(s); });
@@ -114,6 +117,80 @@
   window.ArqLines = { watch: watchLines };
   $$('.section-head .h2, .pv-head .h2').forEach(function (h) { h.classList.remove('reveal'); h.classList.add('is-in'); watchLines(h); });
 
+  /* One underline for the desktop nav: it travels to whichever link is current. */
+  (function () {
+    var nav = $('.nav'); if (!nav || !$('a', nav)) return;
+    var ink = doc.createElement('span'); ink.className = 'nav-ink'; ink.setAttribute('aria-hidden', 'true'); nav.appendChild(ink);
+    var placed = false;
+    function place() {
+      var a = $('a.is-active', nav) || $('a[aria-current="page"]', nav), u = nav.getBoundingClientRect();
+      if (!a || !u.width) { ink.style.opacity = '0'; return; }
+      var r = a.getBoundingClientRect();
+      if (!placed) ink.style.transition = 'none';
+      ink.style.opacity = '1'; ink.style.top = (r.bottom - u.top - 3) + 'px';
+      ink.style.transform = 'translateX(' + (r.left - u.left).toFixed(1) + 'px) scaleX(' + r.width.toFixed(1) + ')';
+      if (!placed) { void ink.offsetWidth; ink.style.transition = ''; placed = true; }
+    }
+    nav.classList.add('has-ink'); place();
+    window.ArqNavInk = place;
+    window.addEventListener('resize', place); window.addEventListener('load', place);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(place);
+  })();
+
+  /* Scroll progress: a fine filament in the left gutter. It follows the page scroll directly, with no easing,
+     and is not shown inside an embedded demo or on a page that fits the screen. */
+  (function () {
+    try { if (window.top !== window.self) return; } catch (e) { return; }
+    var line = doc.createElement('div'); line.className = 'scroll-line'; line.setAttribute('aria-hidden', 'true');
+    line.innerHTML = '<i></i><b></b>'; line.hidden = true; doc.body.appendChild(line);
+    var fill = line.firstChild, tip = line.lastChild, max = 0, h = 0, drawQ = false, measQ = false;
+    function draw() {
+      drawQ = false; if (line.hidden) return;
+      var p = max ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      fill.style.transform = 'scaleY(' + p.toFixed(4) + ')';
+      tip.style.transform = 'translateY(' + (p * h).toFixed(1) + 'px)';
+      tip.style.opacity = p > 0.003 ? '1' : '0';
+    }
+    function measure() {
+      measQ = false;
+      max = Math.max(0, root.scrollHeight - window.innerHeight);
+      line.hidden = max < 8; h = line.hidden ? 0 : line.clientHeight; draw();
+    }
+    function measureSoon() { if (!measQ) { measQ = true; requestAnimationFrame(measure); } }
+    window.addEventListener('scroll', function () { if (!drawQ) { drawQ = true; requestAnimationFrame(draw); } }, { passive: true });
+    window.addEventListener('resize', measureSoon); window.addEventListener('load', measure); window.addEventListener('pageshow', measure);
+    if ('ResizeObserver' in window) new ResizeObserver(measureSoon).observe(doc.body);
+    measure();
+    window.ArqScrollLine = measure;
+  })();
+
+  /* Shared layout transition: things that stay slide to their new place, things that arrive settle in. */
+  window.ArqFlip = {
+    snap: function (els) {
+      return els.map(function (el) {
+        if (el.hidden || !el.offsetParent) return null;
+        return el.getBoundingClientRect();
+      });
+    },
+    play: function (els, before) {
+      if (motionOff()) return;
+      var n = 0, vh = window.innerHeight, E = 'cubic-bezier(.22,1,.36,1)';
+      els.forEach(function (el, i) {
+        if (!el.animate || el.hidden || !el.offsetParent) return;
+        var r = el.getBoundingClientRect(), b = before[i];
+        if (r.bottom < 0 || r.top > vh) return;
+        var dx = b ? b.left - r.left : 0, dy = b ? b.top - r.top : 0;
+        if (b && Math.abs(dy) > vh * 0.6) b = null;                 // came from far away: it arrives instead of flying across the page
+        if (b) {
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+          el.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 320, easing: E });
+        } else {
+          el.animate([{ opacity: 0.35, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: Math.min(n++, 8) * 24, easing: E, fill: 'backwards' });
+        }
+      });
+    }
+  };
+
   /* Brand statement headline: complete by default (see site.css). The entrance is an extra: it plays once, the
      first time the heading scrolls into view, and only if it was not already on screen when the page started
      (a refresh part-way down, a restored scroll position, back navigation). Nothing here ever hides the text,
@@ -129,7 +206,7 @@
       stIo.disconnect();
       if (reduceMotion.matches) return;
       st.classList.add('st-go');
-      setTimeout(function () { st.classList.remove('st-go'); }, 400 + 4 * 45 + 200);
+      setTimeout(function () { st.classList.remove('st-go'); }, 350 + 4 * 45 + 200);
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
     stIo.observe(st);
     window.addEventListener('pageshow', function (e) { if (e.persisted) { stIo.disconnect(); st.classList.remove('st-go'); } });
@@ -171,8 +248,9 @@
     v.appendChild(card);
   });
   function cardOf(btn) { var p = panelOf(btn); return p && p.querySelector('.sv-card'); }
-  var live = [];                                   // running swipe: animations and the flying copy
+  var live = [], swipeSeq = 0;                     // running swipe: animations and the flying copy
   function clearSwipe() {
+    swipeSeq++;
     live.forEach(function (x) { if (x.cancel) x.cancel(); else if (x.parentNode) x.parentNode.removeChild(x); });
     live = [];
     $$('.service-visual.is-swiping').forEach(function (v) { v.classList.remove('is-swiping'); });
@@ -227,6 +305,19 @@
     ghost.style.setProperty('--dir', String(dir));
     frame.appendChild(ghost);
     syncLoops(oldCard, ghost);
+    live.push(ghost);
+    // The old artwork stays put until the next one has decoded (or 1.2 s has passed), then the swap plays.
+    var seq = swipeSeq, waiting = $$('img', newCard).filter(function (im) { return !(im.complete && im.naturalWidth); });
+    if (waiting.length && waiting[0].decode) {
+      var started = false, start = function () { if (started || seq !== swipeSeq) return; started = true; fly(); };
+      if (x0) ghost.style.transform = 'translateX(' + x0 + 'px)';
+      waiting.forEach(function (im) { im.loading = 'eager'; });
+      Promise.all(waiting.map(function (im) { return im.decode().catch(function () {}); })).then(start);
+      setTimeout(start, 1200);
+      return;
+    }
+    fly();
+    function fly() {
     var ms = Math.max(260, SWIPE_MS * (1 - p0 * 0.7));
     var out = ghost.animate([
       { transform: 'translateX(' + x0 + 'px) rotate(' + (dir * 3 * p0) + 'deg)' },
@@ -241,7 +332,13 @@
     landing(newCard);
     out.onfinish = function () { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); };
     inn.onfinish = function () { frame.classList.remove('is-swiping'); live = []; };
+    }
   }
+  // Service artwork is fetched and decoded as the section approaches, so a switch has its picture ready.
+  if (triggers.length && 'IntersectionObserver' in window) new IntersectionObserver(function (en, obs) {
+    if (!en[0].isIntersecting) return; obs.disconnect();
+    $$('.service-visual img').forEach(function (im) { if (im.closest('.sv-optic')) return; im.loading = 'eager'; if (im.decode) im.decode().catch(function () {}); });
+  }, { rootMargin: '700px 0px' }).observe(triggers[0].closest('section') || triggers[0]);
   triggers.forEach(function (btn, i) {
     btn.addEventListener('click', function () { selectService(btn); });
     btn.addEventListener('keydown', function (e) {
@@ -530,7 +627,15 @@
     }
     function fail() { state = 'failed'; proofBtn.removeAttribute('aria-busy'); show(true); var f = $('[data-proof-fail]', proofDemo), p = $('.phone-frame', proofDemo); if (f) f.hidden = false; if (p) p.hidden = true; }
     function ready() {
+      var shot = proofPoster && !proofPoster.hidden ? $('img', proofPoster) : null, pr = shot ? shot.getBoundingClientRect() : null;
       state = 'ready'; proofBtn.removeAttribute('aria-busy'); show(true);
+      var phone = $('.phone-frame', proofDemo);
+      if (pr && pr.width && phone && phone.animate && !motionOff()) {
+        // The phone screen on the poster sits in its right-hand fifth; the live phone starts there and settles.
+        var fr = phone.getBoundingClientRect(), k = Math.max(pr.width * 0.2 / fr.width, pr.height * 0.7 / fr.height);
+        var dx = pr.left + pr.width * 0.885 - (fr.left + fr.width / 2), dy = pr.top + pr.height * 0.64 - (fr.top + fr.height / 2);
+        phone.animate([{ transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+      }
       var first = $('.bk-opt', proofDemo) || $('.bk-body', proofDemo);
       if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
       var r = proofDemo.getBoundingClientRect();
@@ -607,6 +712,12 @@
       }, { threshold: 0.3 }).observe(about);
     } else { about.classList.add('is-entered'); }
   })();
+
+  var study = $('.about-figure--study');
+  if (study && 'IntersectionObserver' in window && !reduceMotion.matches && study.getBoundingClientRect().top > window.innerHeight) {
+    study.classList.add('is-dim');
+    new IntersectionObserver(function (en, obs) { if (en[0].isIntersecting) { study.classList.add('is-lit'); obs.disconnect(); } }, { threshold: 0.3 }).observe(study);
+  }
 
   /* Process: the lens film ---------------------------------------------------------------
      Plays while its frame is in view and motion is allowed; the poster (the original still) shows otherwise.

@@ -13,6 +13,7 @@
   }
 
   /* 01 Maison Aurèle — booking: treatment → day → time → review ------------------------- */
+  function enter(n) { if (!n) return; n.classList.remove('is-enter'); void n.offsetWidth; n.classList.add('is-enter'); }
   var bk = $('[data-demo="booking"]');
   if (bk) (function () {
     var TREATMENTS = [
@@ -44,7 +45,9 @@
       return out;
     }
     function t() { return TREATMENTS.filter(function (x) { return x.id === state.treatment; })[0]; }
+    var shownStep = -1;
     function render() {
+      if (state.step !== shownStep) { if (shownStep !== -1) enter(body); shownStep = state.step; } else body.classList.remove('is-enter');   // choosing within a step never replays the entrance
       bars.forEach(function (b, i) { b.classList.toggle('on', i <= Math.min(state.step, 3)); });
       back.hidden = state.step === 0 || state.step === 4;
       next.hidden = state.step === 4;
@@ -148,7 +151,7 @@
     }
     Object.keys(MENU).forEach(function (name, i) {
       var b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(i === 0), id: 'mt-' + i, 'aria-controls': 'mn-panel', tabindex: i === 0 ? '0' : '-1' }, name);
-      b.addEventListener('click', function () { current = name; view = 'menu'; setQuick('menu'); renderTabs(); renderList(); });
+      b.addEventListener('click', function () { var moved = current !== name || view !== 'menu'; current = name; view = 'menu'; setQuick('menu'); renderTabs(); renderList(); if (moved) enter(list); });
       b.addEventListener('keydown', function (e) {
         var bs = $$('[role="tab"]', tabsWrap), idx = bs.indexOf(b), n = null;
         if (e.key === 'ArrowRight') n = bs[(idx + 1) % bs.length]; if (e.key === 'ArrowLeft') n = bs[(idx - 1 + bs.length) % bs.length];
@@ -160,6 +163,7 @@
     });
     function renderTabs() { $$('[role="tab"]', tabsWrap).forEach(function (b) { var on = b.textContent === current && view === 'menu'; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }); }
     function renderList() {
+      list.classList.remove('is-enter');
       list.innerHTML = '';
       if (view === 'hours') {
         var rows = ''; for (var d = 1; d <= 7; d++) { var di = d % 7, H = HOURS[di];
@@ -179,7 +183,7 @@
     }
     function setQuick(v) { $$('.mn-quick button', mn).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === v)); }); }
     $$('.mn-quick button', mn).forEach(function (b) {
-      b.addEventListener('click', function () { view = b.getAttribute('data-view'); setQuick(view); renderTabs(); renderList(); $('.mn-filters', mn).hidden = view !== 'menu'; tabsWrap.hidden = view !== 'menu'; });
+      b.addEventListener('click', function () { var was = view; view = b.getAttribute('data-view'); setQuick(view); renderTabs(); renderList(); if (was !== view) enter(list); $('.mn-filters', mn).hidden = view !== 'menu'; tabsWrap.hidden = view !== 'menu'; });
     });
     $$('.mn-filters input', mn).forEach(function (c) { c.addEventListener('change', function () { filters[c.value] = c.checked; renderList(); }); });
     var MAP_SVG = '<svg viewBox="0 0 320 200" role="img" aria-label="Map: the restaurant sits on Harbour Steps, between the ferry stop and Rope Lane"><rect width="320" height="200" fill="#241c17"/><path d="M0 150 C80 130 140 170 220 150 S320 140 320 140 V200 H0Z" fill="#1b2a33"/><path d="M20 0 V200 M0 60 H320 M150 0 V140 M240 0 V150 M0 110 H320" stroke="#3a2e26" stroke-width="10"/><path d="M60 140 L150 110 L190 110" stroke="#ff6a3d" stroke-width="3" fill="none" stroke-dasharray="6 5"/><circle cx="60" cy="140" r="6" fill="#f2e9dc"/><text x="70" y="160" fill="#bfae9b" font-size="10" font-family="sans-serif">Ferry stop</text><circle cx="196" cy="110" r="10" fill="#ff6a3d"/><text x="168" y="90" fill="#f2e9dc" font-size="11" font-weight="700" font-family="sans-serif">SALT &amp; EMBER</text><text x="246" y="76" fill="#bfae9b" font-size="9" font-family="sans-serif">Rope Lane</text></svg>';
@@ -245,6 +249,7 @@
     var main = $('.pdp-main', pdp), price = $('.pdp-price', pdp), cname = $('[data-colour-name]', pdp), stock = $('.pdp-stock', pdp), dims = $('[data-dims]', pdp), add = $('.pdp-add', pdp), note = $('.pdp-note', pdp);
     var view = 'front';
     function state() { return { c: $('input[name="colour"]:checked', pdp).value, s: $('input[name="size"]:checked', pdp).value }; }
+    function enter2(x) { x.classList.remove('is-swap'); void x.offsetWidth; x.classList.add('is-swap'); }
     function paint() {
       var st = state(), c = COLOURS[st.c], s = SIZES[st.s];
       pdp.style.setProperty('--leather', c.body); pdp.style.setProperty('--leather-dark', c.dark);
@@ -252,6 +257,8 @@
         var cur = x.getAttribute('src'), base = cur.slice(0, cur.indexOf('orrin-tote-'));
         var b = base + 'orrin-tote-' + x.getAttribute('data-tote') + '-' + st.c;
         if (x.getAttribute('src') === b + '-640.webp') return;
+        x.classList.remove('is-swap');
+        x.addEventListener('load', function done() { x.removeEventListener('load', done); enter2(x); });
         x.srcset = b + '-320.webp 320w, ' + b + '-640.webp 640w, ' + b + '-1024.webp 1024w'; x.src = b + '-640.webp';
       });
       cname.textContent = c.name;

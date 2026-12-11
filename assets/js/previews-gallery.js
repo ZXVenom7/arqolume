@@ -127,6 +127,7 @@
   var showAll = {};
   function applyFilter(kind) {
     var K = KINDS[kind], f = state.filter[kind], panel = panels[kind], shown = 0, total = 0;
+    var flipEls = window.ArqFlip && !panel.hidden ? [].slice.call(panel.querySelectorAll('.pv-card, .pv-group-head')) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
     [].slice.call(panel.querySelectorAll('.pv-filter')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === f)); });
     [].slice.call(panel.querySelectorAll('.pv-group')).forEach(function (g) {
       var mine = f === 'all' || g.getAttribute('data-cat') === f;
@@ -138,6 +139,7 @@
     var name = f === 'all' ? '' : K.cats.filter(function (c) { return c[0] === f; })[0][1] + ' ';
     panel.querySelector('.pv-count').textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references, a few from each category.';
     var ab = panel.querySelector('.pv-all');
+    if (flipEls) window.ArqFlip.play(flipEls, flipWas);
     if (ab) { ab.hidden = f !== 'all'; ab.setAttribute('aria-pressed', String(!!showAll[kind])); ab.textContent = showAll[kind] ? 'Show fewer per category' : 'Show all ' + total + ' ' + K.one + ' references'; }
   }
   function setFilter(kind, f, user, focusTitle) {

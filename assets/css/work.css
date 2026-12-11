@@ -226,3 +226,31 @@
 .range img { width: 100%; height: 100%; object-fit: cover; }
 .range figcaption { display: grid; font-size: .85rem; } .range figcaption span { color: var(--p-muted); font-size: .8rem; }
 .orrin-photo img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; }
+
+/* ---- Motion: one signature moment per project, tied to what the demo is for -------------------------
+   Content moves only after a deliberate step (next, a new tab, run). It stays still while choosing. */
+@property --leather { syntax: '<color>'; inherits: true; initial-value: #a8673a; }
+@property --leather-dark { syntax: '<color>'; inherits: true; initial-value: #7c4723; }
+.bk-opt, .bk-day, .bk-time, .bk-next { transition: background-color 160ms linear, border-color 160ms linear, box-shadow 160ms linear, transform 160ms cubic-bezier(.22, 1, .36, 1), opacity 160ms linear; }
+.bk-opt:active, .bk-day:active:not([disabled]), .bk-time:active:not([disabled]) { transform: scale(.985); }
+.bk-steps i { transition: background-color 320ms linear; }
+.mn-tabs [role="tab"], .mn-quick button { transition: background-color 160ms linear, color 160ms linear, border-color 160ms linear; }
+.pdp { transition: --leather 320ms linear, --leather-dark 320ms linear; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Maison Aurèle: the next step of the booking settles in */
+  .bk-body.is-enter > * { animation: wk-rise 320ms cubic-bezier(.22, 1, .36, 1) both; }
+  .bk-body.is-enter > :nth-child(2) { animation-delay: 30ms; } .bk-body.is-enter > :nth-child(n+3) { animation-delay: 60ms; }
+  /* Salt & Ember: opening a menu section lays the dishes out in order */
+  .mn-body.is-enter > * { animation: wk-rise 320ms cubic-bezier(.22, 1, .36, 1) both; }
+  .mn-body.is-enter > :nth-child(2) { animation-delay: 35ms; } .mn-body.is-enter > :nth-child(3) { animation-delay: 70ms; } .mn-body.is-enter > :nth-child(n+4) { animation-delay: 105ms; }
+  /* Ledgerline: each log line lands, and the approval arrives like a stamp */
+  .ll-log li { animation: wk-rise 320ms cubic-bezier(.22, 1, .36, 1) both; }
+  .ll-approver:not([hidden]) { animation: wk-stamp 320ms cubic-bezier(.22, 1, .36, 1) both; transform-origin: 0 50%; }
+  /* Orrin Goods: a new finish fades in once its photograph is ready */
+  .pdp img.is-swap { animation: wk-fade 320ms linear both; }
+}
+@keyframes wk-rise { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes wk-stamp { 0% { opacity: 0; transform: scale(1.12); } 60% { opacity: 1; transform: scale(.98); } 100% { opacity: 1; transform: none; } }
+@keyframes wk-fade { from { opacity: .55; } to { opacity: 1; } }
+html.motion-paused .bk-body.is-enter > *, html.motion-paused .mn-body.is-enter > *, html.motion-paused .ll-log li, html.motion-paused .ll-approver, html.motion-paused .pdp img.is-swap { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .bk-opt, .bk-day, .bk-time, .bk-next, .bk-steps i, .pdp { transition: none; } }

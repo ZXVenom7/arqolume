@@ -133,6 +133,7 @@
     function tick() {
       if (dead || !playing) return;
       if (cur >= stages.length - 1) { if (winding) { winding = false; playing = false; timer = 0; return; } apply(-1, false); timer = setTimeout(tick, 700); return; }
+      if (opts.hold && cur >= 0 && opts.hold(cur)) { timer = 0; return; }      // waiting for a person: nothing travels until release()
       apply(cur + 1, true);
       timer = setTimeout(tick, cur >= stages.length - 1 ? HOLD : STEP);
     }
@@ -145,6 +146,7 @@
       wind: function () { if (!playing) return; if (cur < 0) { ctl.finish(); return; } winding = true; },      // run to the last stage, then stay there
       goto: function (i) { ctl.pause(); apply(Math.max(-1, Math.min(stages.length - 1, i)), !still()); },
       finish: function () { ctl.pause(); apply(stages.length - 1, false); },
+      release: function () { if (dead || cur >= stages.length - 1) return; clearTimeout(timer); apply(cur + 1, !still()); timer = playing ? setTimeout(tick, cur >= stages.length - 1 ? HOLD : STEP) : 0; },
       destroy: function () { dead = true; ctl.pause(); host.textContent = ''; }
     };
     apply(still() ? stages.length - 1 : -1, false);
@@ -266,9 +268,10 @@
   function visible() { return D.list.filter(function (w) { return state.filter === 'all' || w.cat === state.filter; }); }
   function applyFilter() {
     [].slice.call(filtersEl.children).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === state.filter)); });
-    var n = 0;
+    var n = 0, flipEls = window.ArqFlip && !browse.hidden ? Object.keys(cards).map(function (k) { return cards[k].card; }) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
     for (var s2 in cards) { var on = state.filter === 'all' || cards[s2].w.cat === state.filter; cards[s2].card.hidden = !on; if (on) n++; }
     countEl.textContent = state.filter === 'all' ? 'Showing all ' + n + ' workflows' : 'Showing ' + n + ' ' + CAT[state.filter] + (n === 1 ? ' workflow' : ' workflows');
+    if (flipEls) window.ArqFlip.play(flipEls, flipWas);
   }
   function setFilter(f) { state.filter = f; persist(); applyFilter(); galleryChanged(); }
 
@@ -281,6 +284,26 @@
   /* One control for both moving pictures of a workflow: its illustration and its flow diagram.
      Each runs only when the visitor has not paused it, motion is allowed, the tab is visible and it is on screen. */
   var userPaused = false;
+  /* Progress and the human gate. The Approval gate design stops twice at its "Human approval" step: the run
+     waits there, in every motion setting, until the visitor gives the answer that step expects. */
+  var GATES = { 'approval-gate': { 1: ['The draft is held at the gate. Nothing has been sent.', 'Send back with a note'], 4: ['The revised draft is back at the gate.', 'Approve and send'] } };
+  var prog = el('div', 'wf-prog', '<span class="wf-prog-bar"><i></i></span><span class="wf-prog-t"></span>');
+  prog.setAttribute('role', 'progressbar'); prog.setAttribute('aria-label', 'Progress through the steps'); prog.setAttribute('aria-valuemin', '0');
+  var gateEl = el('div', 'wf-gate', '<p><b>Human approval</b> <span class="wf-gate-t" aria-live="polite"></span></p><button class="btn btn--small btn--primary" type="button"></button>');
+  gateEl.setAttribute('role', 'group'); gateEl.setAttribute('aria-label', 'Human approval'); gateEl.hidden = true;
+  stageHost.parentNode.insertBefore(prog, stageHost); stageHost.parentNode.insertBefore(gateEl, stageHost);
+  var gateBtn = gateEl.querySelector('button'), gateT = gateEl.querySelector('.wf-gate-t');
+  function gates() { return cur && GATES[cur.slug] || null; }
+  function holdAt(stage) { var g = gates(); return !!(g && g[stage]); }
+  function showGate(stage) {
+    var g = gates(); gateEl.hidden = !g; if (!g) return;
+    var w8 = g[stage];
+    gateEl.classList.toggle('is-waiting', !!w8); gateBtn.disabled = !w8;
+    gateEl.querySelector('b').textContent = w8 ? 'Waiting for a person' : stage >= cur.g.f.length - 1 ? 'Approved by a person' : 'Human approval';
+    gateT.textContent = w8 ? w8[0] : stage >= cur.g.f.length - 1 ? 'Approved. The email has been sent.' : 'The run will stop at Human approval and wait for you.';
+    gateBtn.textContent = w8 ? w8[1] : stage >= 4 ? 'Approve and send' : 'Send back with a note';
+  }
+  gateBtn.addEventListener('click', function () { if (big && holdAt(big.stage())) { big.release(); if (!gateBtn.disabled) return; try { playBtn.focus({ preventScroll: true }); } catch (e) {} } });
   function refresh() {
     var off = still(), go = !userPaused && !off && !doc.hidden && !view.hidden;
     if (big) { if (off) big.pause(); else if (go && onScreen) big.play(); else big.pause(); }      // motion off: it stays on whichever stage is showing (the finished flow, or a step chosen by hand)
@@ -298,11 +321,15 @@
       li.classList.toggle('is-done', k < i); li.classList.toggle('is-now', k === i);
       var b = li.firstElementChild; if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
+    var total = cur ? cur.steps.length : 0, at = Math.max(0, Math.min(total, i + 1));
+    prog.setAttribute('aria-valuemax', String(total)); prog.setAttribute('aria-valuenow', String(at)); prog.setAttribute('aria-valuetext', 'Step ' + at + ' of ' + total);
+    prog.querySelector('i').style.transform = 'scaleX(' + (total ? at / total : 0).toFixed(4) + ')'; prog.querySelector('.wf-prog-t').textContent = 'Step ' + at + ' of ' + total;
+    showGate(stage);
   }
   function mountBig(keepStage) {
     var at = big ? big.stage() : -1;
     if (big) big.destroy();
-    big = diagram(stageHost, cur, { vertical: narrowQ.matches, onStage: markStep });
+    big = diagram(stageHost, cur, { vertical: narrowQ.matches, onStage: markStep, hold: holdAt });
     stageHost.classList.toggle('is-vertical', narrowQ.matches);
     if (keepStage && at >= 0) big.goto(at);
     refresh();

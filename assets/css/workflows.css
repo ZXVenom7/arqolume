@@ -129,3 +129,20 @@ html.motion-paused .wf-edge.is-run, html.motion-paused .wf-dot.is-run, html.moti
 .wf-feature-note { font-size: .78rem; color: var(--c-faint); }
 .wf-feature .arrow-link { justify-self: start; }
 @media (min-width: 768px) { .wf-feature { grid-template-columns: minmax(0, 420px) 1fr; gap: var(--s-6); align-items: center; } }
+
+/* Run progress and the human gate */
+.wf-prog { display: flex; align-items: center; gap: var(--s-4); margin: 0 0 var(--s-4); }
+.wf-prog-bar { position: relative; flex: 1; height: 2px; border-radius: 2px; background: var(--c-line-strong); overflow: hidden; }
+.wf-prog-bar i { position: absolute; inset: 0; background: linear-gradient(90deg, #a9a8b8, #f1f1f6 70%, #795cff); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--d-mid) var(--ease-out); }
+.wf-prog-t { font: 500 .78rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; color: var(--c-muted); min-width: 7.5em; text-align: right; }
+.wf-gate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); min-height: 64px; margin: 0 0 var(--s-4); padding: var(--s-3) var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-2); background: var(--c-surface); transition: border-color var(--d-mid) linear, background-color var(--d-mid) linear; }
+.wf-gate[hidden] { display: none; }
+.wf-gate p { margin: 0; color: var(--c-muted); font-size: .92rem; }
+.wf-gate p b { display: block; color: var(--c-faint); font: 600 var(--fs-label)/1.5 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; }
+.wf-gate.is-waiting { border-color: var(--c-violet); background: rgba(121, 92, 255, .08); }
+.wf-gate.is-waiting p { color: var(--c-text); } .wf-gate.is-waiting p b { color: var(--c-violet-ink); }
+.wf-gate .btn { min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) { .wf-gate.is-waiting { animation: gate-wait 1600ms ease-in-out infinite; } }
+@keyframes gate-wait { 0%, 100% { box-shadow: 0 0 0 0 rgba(121, 92, 255, 0); } 50% { box-shadow: 0 0 0 4px rgba(121, 92, 255, .2); } }
+html.motion-paused .wf-gate.is-waiting { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wf-prog-bar i, .wf-gate { transition: none; } }

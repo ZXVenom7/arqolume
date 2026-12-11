@@ -532,6 +532,10 @@
       if (animating()) {
         clock += dt;
         p.key = Math.sin(clock * (Math.PI * 2 / 14)) * 0.85;  // one slow pass of light every 14 s
+        // Entrance: the scene starts exactly on the poster's pose, then one quicker pass of light crosses the
+        // arch and the sphere rides it and settles. Both terms are zero at the start and at the end.
+        var e1 = (clock - 0.4) / 2.4;
+        if (e1 > 0 && e1 < 1) { p.key += 0.55 * Math.sin(Math.PI * e1); p.dotY += 0.026 * Math.sin(Math.PI * 2 * e1) * (1 - e1); }
       }
       setPose(p);
       if (!animating()) pulse = -1;            // paused mid-pulse: drop it, so the loop can stop

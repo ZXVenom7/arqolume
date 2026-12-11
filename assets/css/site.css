@@ -324,11 +324,11 @@ html.motion-paused .principle.is-lit::after { animation: none; }
 @media (min-width: 1024px) {
   .statement-title { background: none; }
   .statement-title .st-line { display: block; background: var(--metal); background-size: 100% 500%; background-position: 0 calc(var(--i, 0) * 25%); -webkit-background-clip: text; background-clip: text; }
-  .statement-title.st-go .st-line { animation: st-rise 400ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .statement-title.st-go .st-line { animation: st-rise 350ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 }
 /* Narrower screens: the words wrap naturally and the heading keeps one gradient, so it rises as one piece. */
-@media (max-width: 1023.98px) { .statement-title.st-go { animation: st-rise 400ms var(--ease-out) both; } }
-@keyframes st-rise { from { opacity: .55; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1023.98px) { .statement-title.st-go { animation: st-rise 350ms var(--ease-out) both; } }
+@keyframes st-rise { from { opacity: .55; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (forced-colors: active) { .statement-title .st-line { background: none; } }
 @media (prefers-reduced-motion: reduce) { .statement-title.st-go, .statement-title.st-go .st-line { animation: none; } }
 .statement-copy { display: grid; gap: var(--s-5); align-content: end; max-width: 30rem; }
@@ -860,3 +860,69 @@ html.js .ln-wait { opacity: 0; }
 .case-shot figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-3); font-size: var(--fs-small); color: var(--p-muted); }
 .pv-all { margin: calc(-1 * var(--s-3)) 0 var(--s-5); min-height: 44px; font-weight: 600; }
 @media (forced-colors: active) { .hero-title .line--accent { -webkit-text-fill-color: currentColor; background: none; } }
+
+/* ==== Motion pass =================================================================================
+   Tokens: --d-fast 160ms feedback, --d-mid 320ms content changes, --d-slow 700ms rare cinematic moments.
+   Everything below is transform/opacity unless noted, and is switched off by prefers-reduced-motion and by
+   the site's own pause control (html.motion-paused). State is never carried by motion alone. */
+
+/* Scroll progress filament (left gutter) */
+.scroll-line { position: fixed; z-index: 40; left: 9px; top: calc(var(--header-h) + 14px); bottom: 18px; width: 2px; pointer-events: none; border-radius: 2px; background: rgba(214, 214, 228, .13); }
+.scroll-line[hidden] { display: none; }
+.scroll-line i { position: absolute; inset: 0; border-radius: 2px; transform: scaleY(0); transform-origin: 50% 0; background: linear-gradient(90deg, #8f8fa3, #f1f1f6 45%, #a9a8b8); will-change: transform; }
+.scroll-line b { position: absolute; left: 0; top: -14px; width: 100%; height: 14px; border-radius: 2px; opacity: 0; background: linear-gradient(180deg, rgba(121, 92, 255, 0), #795cff 70%); box-shadow: 0 0 8px rgba(121, 92, 255, .75); will-change: transform; }
+@media (max-width: 767.98px) { .scroll-line { left: 4px; width: 1px; top: calc(var(--header-h) + 10px); bottom: 12px; } .scroll-line b { height: 12px; top: -12px; box-shadow: 0 0 5px rgba(121, 92, 255, .7); } }
+html.intro-pending .scroll-line, body.menu-open .scroll-line { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .scroll-line b { box-shadow: none; } }
+@media (forced-colors: active) { .scroll-line { background: GrayText; } .scroll-line i { background: CanvasText; } .scroll-line b { background: Highlight; box-shadow: none; } }
+@media print { .scroll-line { display: none; } }
+
+/* Navigation: one underline that travels */
+.nav { position: relative; }
+.nav.has-ink a::after { display: none; }
+.nav-ink { position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: var(--c-violet); transform-origin: 0 50%; opacity: 0; pointer-events: none; transition: transform var(--d-mid) var(--ease-out), opacity var(--d-fast) linear; }
+@media (forced-colors: active) { .nav-ink { background: Highlight; height: 2px; } }
+
+/* Press and direction feedback, for mouse, touch and keyboard alike */
+.btn:focus-visible svg, .arrow-link:focus-visible svg, a:focus-visible > .arrow-link svg { transform: translateX(4px); }
+.btn:active svg, .arrow-link:active svg { transform: translateX(6px); }
+.sc-ctl, .pv-filter, .wf-filter, .menu-btn, .close-btn, .chip-radio span, .sc-switch button, .optic-switch button { transition-property: transform, background-color, border-color, color; transition-duration: var(--d-fast); }
+.sc-ctl:active, .pv-filter:active, .wf-filter:active, .menu-btn:active, .close-btn:active, .sc-switch button:active, .chip-radio input:active + span { transform: scale(.97); }
+.service-trigger .service-name { transition: color var(--d-fast) linear, transform var(--d-mid) var(--ease-out); }
+@media (min-width: 1024px) { .service-trigger[aria-expanded="true"] .service-name { transform: translateX(6px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Mobile menu: opens and closes quickly */
+  .mobile-menu:not([hidden]) { animation: menu-in 240ms var(--ease-out) both; }
+  .mobile-menu.is-closing { animation: menu-out var(--d-fast) ease-in both; pointer-events: none; }
+  .mobile-menu:not([hidden]):not(.is-closing) nav li { animation: menu-row var(--d-mid) var(--ease-out) both; animation-delay: calc(40ms + var(--k, 0) * 28ms); }
+  .mobile-menu nav li:nth-child(2) { --k: 1; } .mobile-menu nav li:nth-child(3) { --k: 2; } .mobile-menu nav li:nth-child(4) { --k: 3; } .mobile-menu nav li:nth-child(5) { --k: 4; } .mobile-menu nav li:nth-child(6) { --k: 5; }
+  /* Touch hero: the still emblem settles in once */
+  @media (max-width: 767.98px) { .js .hero-poster .stage-img { animation: stage-settle var(--d-slow) var(--ease-out) both; } }
+  /* About: one grazing light across the material study */
+  .about-figure--study.is-dim img { filter: brightness(.74) saturate(.9); transition: filter var(--d-slow) var(--ease-out); }
+  .about-figure--study.is-dim.is-lit img { filter: none; }
+  .about-figure--study::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--r-2); pointer-events: none; opacity: 0; z-index: 1;
+    background: linear-gradient(104deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .26) 50%, rgba(199, 174, 255, .12) 56%, rgba(255, 255, 255, 0) 66%) no-repeat; background-size: 260% 100%; }
+  .about-figure--study.is-lit::before { animation: graze 900ms var(--ease-out) 120ms 1 both; }
+  /* Contact: calm, state-led */
+  .form-status:not([hidden]) { animation: status-in var(--d-mid) var(--ease-out) both; }
+  .field-error:not(:empty) { animation: err-in var(--d-fast) var(--ease-out) both; }
+  .chip-radio input:checked + span { animation: chip-pick var(--d-mid) var(--ease-out); }
+  .design-note:not([hidden]) { animation: status-in var(--d-mid) var(--ease-out) both; }
+  .proof-fail:not([hidden]) { animation: status-in var(--d-mid) var(--ease-out) both; }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px); } }
+@keyframes menu-row { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes stage-settle { from { opacity: .72; transform: scale(1.045) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes graze { 0% { opacity: 0; background-position: 130% 0; } 25% { opacity: 1; } 100% { opacity: 0; background-position: -30% 0; } }
+@keyframes status-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes err-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes chip-pick { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+/* The pause control freezes running animations; one-shot entrances are dropped instead, so nothing is left half-shown. */
+html.motion-paused .mobile-menu, html.motion-paused .mobile-menu nav li, html.motion-paused .hero-poster .stage-img, html.motion-paused .about-figure--study::before,
+html.motion-paused .form-status, html.motion-paused .field-error, html.motion-paused .chip-radio span, html.motion-paused .design-note, html.motion-paused .proof-fail { animation: none !important; }
+html.motion-paused .about-figure--study.is-dim img { filter: none; }
+html.motion-paused .nav-ink { transition: none; }
+@media (prefers-reduced-motion: reduce) { .nav-ink, .service-trigger .service-name { transition: none; } }
