@@ -285,3 +285,32 @@
     paint();
   })();
 })();
+
+/* Case-study live preview: a desktop / mobile switch; the demo itself loads only when asked for. */
+(function () {
+  'use strict';
+  var pv = document.querySelector('[data-cs-preview]');
+  if (!pv) return;
+  var stage = pv.querySelector('[data-pv-stage]'), vp = pv.querySelector('[data-pv-vp]'), poster = pv.querySelector('[data-pv-poster]');
+  var load = pv.querySelector('[data-pv-load]'), slug = pv.getAttribute('data-slug'), frame = null;
+  var buttons = [].slice.call(pv.querySelectorAll('[data-pv]'));
+  load.hidden = false;
+  function fit() { var w = stage.clientWidth, base = pv.getAttribute('data-mode') === 'mobile' ? 390 : 1280; if (w) vp.style.setProperty('--s', (w / base).toFixed(5)); }
+  function mode(m) {
+    pv.setAttribute('data-mode', m);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pv') === m)); });
+    poster.src = '../../assets/img/stage/poster-' + slug + '-' + (m === 'mobile' ? 'mobile' : 'desktop') + '.webp';
+    poster.width = m === 'mobile' ? 600 : 1280; poster.height = m === 'mobile' ? 1354 : 723;
+    fit();
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { mode(b.getAttribute('data-pv')); }); });
+  load.addEventListener('click', function () {
+    frame = document.createElement('iframe');
+    frame.src = 'demo/index.html'; frame.title = 'Live demo of the concept project, ' + (pv.getAttribute('data-mode') === 'mobile' ? 'mobile' : 'desktop') + ' size';
+    frame.addEventListener('load', function () { poster.hidden = true; });
+    vp.appendChild(frame); stage.classList.add('is-live');
+    try { frame.focus(); } catch (e) { /* ignore */ }
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
+  fit();
+})();

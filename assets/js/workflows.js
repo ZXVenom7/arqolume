@@ -158,7 +158,7 @@
   try { var sv = JSON.parse(sessionStorage.getItem('arq-workflows') || 'null'); if (sv && (sv.filter === 'all' || CAT[sv.filter])) state.filter = sv.filter; } catch (e) {}
   function persist() { try { sessionStorage.setItem('arq-workflows', JSON.stringify(state)); } catch (e) {} }
   var filtersEl = browse.querySelector('[data-wf-filters]'), countEl = browse.querySelector('[data-wf-count]'), grid = browse.querySelector('[data-wf-grid]');
-  var cards = {}, HOVER_WAIT = 90;
+  var cards = {}, HOVER_WAIT = 90, opener = null;      // opener: the control that opened the detail view, so Back can return focus to it
 
   [['all', 'All workflows']].concat(D.cats).forEach(function (c) {
     var n = c[0] === 'all' ? D.list.length : D.list.filter(function (w) { return w.cat === c[0]; }).length;
@@ -168,25 +168,34 @@
     b.addEventListener('click', function () { setFilter(c[0]); });
     filtersEl.appendChild(b);
   });
+  /* Narrow screens: the chips scroll sideways; the row fades at whichever edge has more to see. */
+  function fadeEdges() {
+    var max = filtersEl.scrollWidth - filtersEl.clientWidth, x = filtersEl.scrollLeft;
+    filtersEl.style.setProperty('--wf-fl', x > 4 ? '44px' : '0px'); filtersEl.style.setProperty('--wf-fr', x < max - 4 ? '44px' : '0px');
+  }
+  var fadeQ = 0;      // measured in the next frame, so no layout is forced while the page is still being built
+  function fadeSoon() { if (!fadeQ) fadeQ = requestAnimationFrame(function () { fadeQ = 0; fadeEdges(); }); }
+  filtersEl.addEventListener('scroll', fadeSoon, { passive: true }); window.addEventListener('resize', fadeSoon); fadeSoon();
   D.list.forEach(function (w) {
     var card = el('article', 'wf-card'); card.setAttribute('data-slug', w.slug); card.setAttribute('data-cat', w.cat);
     var b = el('a', 'wf-open',
       '<span class="wf-poster"><img src="../assets/img/workflows/' + pad2(w.n) + '.svg" width="840" height="480" alt="" loading="lazy" decoding="async"></span>' +
       '<span class="wf-mini" data-mini></span>' +
       '<span class="wf-meta"><span class="wf-num">' + pad2(w.n) + ' <i>' + esc(CAT[w.cat]) + '</i></span><b class="wf-task">' + esc(w.task) + '</b><span class="wf-sub"><i>Workflow design</i> <span class="wf-name">' + esc(w.name) + '</span></span>' +
-      '<span class="wf-io"><span><i>Starts with</i>' + esc(w.trigger) + '</span><span><i>Ends with</i>' + esc(w.outcome) + '</span></span></span>');
+      '<span class="wf-io"><span><i>Starts with</i>' + esc(w.trigger) + '</span><span><i>Ends with</i>' + esc(w.outcome) + '</span></span>' +
+      '<span class="wf-cue">Watch it run <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></span>');
     b.href = '#workflow=' + w.slug;
     b.setAttribute('aria-label', 'Workflow ' + w.n + ': ' + w.task + '. Design name: ' + w.name + '. ' + CAT[w.cat] + '. Open details');
-    b.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); open(w.slug, { push: true }); });
+    b.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); opener = b; open(w.slug, { push: true }); });
     card.appendChild(b); grid.appendChild(card);
     var c = cards[w.slug] = { card: card, btn: b, host: b.querySelector('[data-mini]'), poster: b.querySelector('.wf-poster'), ctl: null, art: null, w: w, seen: false,
       on: false, hover: false, focus: false, spot: false, near: false, hv: 0 };
     /* Mouse or pen over the card (the article, which does not move when the link lifts). A short wait keeps a
        cursor that is only passing through from setting off every card it crosses. */
     card.addEventListener('pointerenter', function (e) { if (e.pointerType === 'touch') return; clearTimeout(c.hv); c.hv = setTimeout(function () { c.hv = 0; unspot(c); c.hover = true; sync(c); }, HOVER_WAIT); });
-    card.addEventListener('pointerleave', function (e) { if (e.pointerType === 'touch') return; clearTimeout(c.hv); c.hv = 0; if (c.hover) { c.hover = false; sync(c); } });
+    card.addEventListener('pointerleave', function (e) { if (e.pointerType === 'touch') return; clearTimeout(c.hv); c.hv = 0; if (c.hover) { c.hover = false; sync(c, true); } });
     b.addEventListener('focus', function () { var kb = true; try { kb = b.matches(':focus-visible'); } catch (er) {} if (kb) { unspot(c); c.focus = true; sync(c); } });
-    b.addEventListener('blur', function () { if (c.focus) { c.focus = false; sync(c); } });
+    b.addEventListener('blur', function () { if (c.focus) { c.focus = false; sync(c, true); } });
   });
   /* ---- When a card plays ------------------------------------------------------------------------
      A card on screen is IDLE: the illustration is the drawn artwork with only its dashed rail drifting, and the
@@ -200,7 +209,7 @@
   var fineQ = window.matchMedia('(hover: hover) and (pointer: fine)');
   var LOOP_MS = MOTION ? MOTION.LOOP : 6000;
   function wanted(c) { return c.hover || c.focus || c.spot || c.near; }
-  function sync(c) {
+  function sync(c, stopNow) {
     var live = c.seen && !c.card.hidden && !browse.hidden && !doc.hidden;
     if (!live) { c.on = false; if (c.ctl) c.ctl.finish(); if (c.art) c.art.rest(); return; }
     if (!c.ctl) { c.ctl = diagram(c.host, c.w, { mini: true }); c.ctl.finish(); }
@@ -211,7 +220,11 @@
       c.on = true;
       if (!c.ctl.playing()) c.ctl.goto(-1);
       c.ctl.play(); if (c.art) c.art.start();
-    } else if (c.on) { c.on = false; c.ctl.wind(); if (c.art) c.art.wind(); }
+    } else if (c.on) {
+      c.on = false;
+      if (stopNow) { c.ctl.finish(); if (c.art) c.art.idle(); }      // the pointer left or focus moved on: the card stops at once and shows its finished flow
+      else { c.ctl.wind(); if (c.art) c.art.wind(); }              // a quiet demonstration that nobody asked for ends with its own run
+    }
     else if (c.art && (c.art.state() === 'rest' || c.art.state() === 'pause')) c.art.idle();
   }
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
@@ -223,9 +236,9 @@
   }, { rootMargin: '0px 0px -5% 0px', threshold: 0.2 }) : null;
   for (var sl in cards) { if (io) io.observe(cards[sl].card); else { cards[sl].ctl = diagram(cards[sl].host, cards[sl].w, { mini: true }); cards[sl].ctl.finish(); } }
 
-  /* Pointer devices: a quiet demonstration. Every few seconds, if the visitor is not pointing at or focused on
+  /* Pointer devices, only if switched on with ui.ambient(true): a quiet demonstration. Every few seconds, if the visitor is not pointing at or focused on
      a card, the next card on screen plays its sequence once. One timer for the whole page. */
-  var spotT = 0, spotOff = 0, spotAt = -1, spotC = null, ambient = true;
+  var spotT = 0, spotOff = 0, spotAt = -1, spotC = null, ambient = false;      // off by default: on a mouse device a card plays only when the pointer (or the keyboard) is on it
   function unspot(except) { clearTimeout(spotOff); spotOff = 0; if (spotC) { var c = spotC; spotC = null; c.spot = false; if (c !== except) sync(c); } }
   function spotTick() {
     spotT = 0;
@@ -249,11 +262,13 @@
     if (!fineQ.matches && !still() && !doc.hidden && !browse.hidden) {
       for (k in cards) {
         c = cards[k]; if (!c.seen || c.card.hidden) continue;
-        r = c.poster.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;
+        r = c.card.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh || !r.height) continue;
+        // "mostly in view": at least 60% of the card's height is on screen (a card taller than the screen counts when it fills 60% of it)
+        if ((Math.min(r.bottom, vh) - Math.max(r.top, 0)) < Math.min(r.height, vh) * 0.6) continue;
         pick.push([Math.abs((r.top + r.bottom) / 2 - vh / 2) - (c.near ? 40 : 0), r.left, c]);      // the one already playing keeps a small advantage, so it does not flip back and forth
       }
       pick.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-      pick = pick.slice(0, vw < 700 ? 1 : vw < 1100 ? 2 : 3).map(function (p) { return p[2]; });
+      pick = pick.slice(0, vw < 700 ? 1 : 2).map(function (p) { return p[2]; });      // one card on a phone, never more than two
     }
     for (k in cards) { c = cards[k]; var n = pick.indexOf(c) > -1; if (c.near !== n) { c.near = n; sync(c); } }
   }
@@ -266,14 +281,112 @@
   if (fineQ.addEventListener) fineQ.addEventListener('change', galleryChanged);
   spotPlan();
   function visible() { return D.list.filter(function (w) { return state.filter === 'all' || w.cat === state.filter; }); }
+  /* Phones: the first 8 cards of the current filter, then a button that shows the rest. Filtering starts over at 8. */
+  var phoneQ = window.matchMedia('(max-width: 1099.98px)'), PAGE = 8, expanded = false;
+  var more = el('div', 'wf-more', '<button class="btn" type="button" data-wf-more></button>'), moreBtn = more.firstChild;
+  more.hidden = true; grid.parentNode.insertBefore(more, grid.nextSibling);
+  function limit() { return phoneQ.matches && !expanded ? PAGE : Infinity; }
   function applyFilter() {
-    [].slice.call(filtersEl.children).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === state.filter)); });
-    var n = 0, flipEls = window.ArqFlip && !browse.hidden ? Object.keys(cards).map(function (k) { return cards[k].card; }) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
-    for (var s2 in cards) { var on = state.filter === 'all' || cards[s2].w.cat === state.filter; cards[s2].card.hidden = !on; if (on) n++; }
-    countEl.textContent = state.filter === 'all' ? 'Showing all ' + n + ' workflows' : 'Showing ' + n + ' ' + CAT[state.filter] + (n === 1 ? ' workflow' : ' workflows');
+    [].slice.call(filtersEl.children).forEach(function (b) { var on = b.getAttribute('data-filter') === state.filter; b.setAttribute('aria-pressed', String(on)); if (on && state.filter !== 'all' && filtersEl.scrollWidth > filtersEl.clientWidth) filtersEl.scrollLeft = Math.max(0, b.offsetLeft - (filtersEl.clientWidth - b.offsetWidth) / 2); });
+    fadeSoon();
+    var flipEls = window.ArqFlip && !browse.hidden ? Object.keys(cards).map(function (k) { return cards[k].card; }) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
+    var lim = limit(), n = 0, shown = 0, firstNew = null;
+    D.list.forEach(function (w) {
+      var c2 = cards[w.slug], inF = state.filter === 'all' || w.cat === state.filter, on = inF && n < lim;
+      if (inF) n++;
+      if (on) shown++;
+      c2.card.hidden = !on;
+    });
+    var kindWord = state.filter === 'all' ? '' : CAT[state.filter] + ' ';
+    countEl.textContent = shown === n ? (state.filter === 'all' ? 'Showing all ' + n + ' workflows' : 'Showing ' + n + ' ' + kindWord + (n === 1 ? 'workflow' : 'workflows')) : 'Showing ' + shown + ' of ' + n + ' ' + kindWord + 'workflows';
+    more.hidden = shown >= n; moreBtn.textContent = 'Show all ' + n + ' ' + kindWord + 'workflows';
     if (flipEls) window.ArqFlip.play(flipEls, flipWas);
   }
-  function setFilter(f) { state.filter = f; persist(); applyFilter(); galleryChanged(); }
+  function setFilter(f) { state.filter = f; expanded = false; persist(); applyFilter(); galleryChanged(); }
+  moreBtn.addEventListener('click', function () {
+    var before = Object.keys(cards).filter(function (k) { return !cards[k].card.hidden; });
+    expanded = true; applyFilter(); galleryChanged();
+    var first = D.list.filter(function (w) { return before.indexOf(w.slug) === -1 && !cards[w.slug].card.hidden; })[0];
+    if (first) cards[first.slug].btn.focus();      // the button has gone: focus moves to the first card that just appeared
+  });
+  if (phoneQ.addEventListener) phoneQ.addEventListener('change', function () { applyFilter(); galleryChanged(); });
+  /* make sure one card is on screen (a filter or a page of 8 may be hiding it), e.g. when Back returns to it */
+  function reveal(c) {
+    if (!c.card.hidden) return;
+    if (state.filter !== 'all' && c.w.cat !== state.filter) { state.filter = c.w.cat; persist(); }
+    if (visible().indexOf(c.w) >= limit()) expanded = true;
+    applyFilter(); galleryChanged();
+  }
+
+  /* ---- At a glance: every figure is counted from the data ------------------------------------------ */
+  (function () {
+    var f = { designs: D.list.length, human: D.list.filter(function (w) { return w.human.length; }).length, cats: D.cats.length };
+    [].slice.call(browse.querySelectorAll('[data-wf-fact]')).forEach(function (n) { var v = f[n.getAttribute('data-wf-fact')]; if (v != null) n.textContent = String(v); });
+  })();
+
+  /* ---- Featured workflow: the Approval gate as a four-stage run ----------------------------------------
+     Draft created, AI review, Human approval, Sent. A violet signal travels the rail from stage to stage, waits
+     at Human approval (glow and an "Approve" chip, 1.2 s), then reaches Sent. It starts when the strip scrolls
+     into view, runs once, and stays on its finished state; Replay runs it again. Reduced motion or the site's
+     pause control: all four stages shown complete and still. Positions are measured, so it fits any width. */
+  var flow = (function () {
+    var box = browse.querySelector('[data-wf-flow]'); if (!box) return null;
+    var track = box.querySelector('.wf-flow-track'), stages = [].slice.call(box.querySelectorAll('.wf-rs')), dot = box.querySelector('.wf-signal'),
+      rail = box.querySelector('.wf-rail'), fill = box.querySelector('.wf-rail-fill'), chip = box.querySelector('[data-wf-chip]'),
+      status = box.querySelector('[data-wf-flow-status]'), replay = box.querySelector('[data-wf-flow-replay]');
+    var TRAVEL = 700, HOLD = 1200, timers = [], ran = false, vertical = false, pts = [], last = stages.length - 1;
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function clear() { timers.forEach(clearTimeout); timers = []; }
+    function say(t) { if (status) status.textContent = t; }
+    function state(v) { box.setAttribute('data-state', v); }
+    /* done = how many stages are complete (the first ones); now = the stage the signal is on; wait = the stage holding for a person */
+    function set(done, now, wait) { stages.forEach(function (li, k) { li.classList.toggle('is-done', k < done); li.classList.toggle('is-now', k === now); li.classList.toggle('is-waiting', k === wait); }); chip.classList.toggle('is-waiting', wait > -1); }
+    function measure() {
+      var t = track.getBoundingClientRect(); if (!t.width) return false;
+      pts = stages.map(function (li) { var r = li.querySelector('.wf-rs-node').getBoundingClientRect(); return { x: r.left + r.width / 2 - t.left, y: r.top + r.height / 2 - t.top }; });
+      vertical = Math.abs(pts[0].x - pts[last].x) < 2;
+      rail.classList.toggle('is-v', vertical);
+      rail.style.left = pts[0].x + 'px'; rail.style.top = pts[0].y + 'px';
+      rail.style.width = vertical ? '' : (pts[last].x - pts[0].x) + 'px'; rail.style.height = vertical ? (pts[last].y - pts[0].y) + 'px' : '';
+      return true;
+    }
+    function put(i, ms) {                 // signal and rail fill at stage i, getting there in ms
+      if (!pts.length) return;
+      var p = pts[i], a = pts[0], z = pts[last], f = vertical ? (p.y - a.y) / (z.y - a.y) : (p.x - a.x) / (z.x - a.x);
+      dot.style.transitionDuration = fill.style.transitionDuration = (ms || 0) + 'ms';
+      dot.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%)';
+      fill.style.transform = (vertical ? 'scaleY(' : 'scaleX(') + f.toFixed(4) + ')';
+    }
+    function finished() { clear(); state('done'); measure(); set(stages.length, -1, -1); put(last, 0); dot.classList.remove('is-on'); chip.textContent = 'Approved'; }
+    function run() {
+      if (still()) { finished(); return; }
+      clear(); ran = true; measure(); state('running');
+      dot.classList.remove('is-on'); chip.textContent = 'Approve'; set(0, -1, -1); put(0, 0); void dot.offsetWidth;
+      var t = 250; say('Draft created.');
+      later(function () { set(0, 0, -1); dot.classList.add('is-on'); }, t); t += 500;
+      later(function () { set(1, -1, -1); put(1, TRAVEL); }, t); t += TRAVEL;
+      later(function () { set(1, 1, -1); say('AI review.'); }, t); t += 500;
+      later(function () { set(2, -1, -1); put(2, TRAVEL); }, t); t += TRAVEL;
+      later(function () { set(2, -1, 2); say('Waiting for a person to approve.'); }, t); t += HOLD;
+      later(function () { chip.textContent = 'Approved'; set(3, -1, -1); put(3, TRAVEL); }, t); t += TRAVEL;
+      later(function () { set(3, 3, -1); }, t); t += 450;
+      later(function () { set(4, -1, -1); state('done'); dot.classList.remove('is-on'); say('Approved and sent.'); }, t);
+    }
+    function sync() {
+      var off = still(); replay.hidden = off;
+      if (off) finished(); else if (box.getAttribute('data-state') === 'done') { measure(); put(last, 0); }
+    }
+    replay.addEventListener('click', function () { if (!still()) run(); });
+    if ('ResizeObserver' in window) new ResizeObserver(function () { if (!measure()) return; var st = box.getAttribute('data-state'); if (st === 'done') put(last, 0); else if (st === 'idle') put(0, 0); }).observe(track);
+    state('idle'); replay.hidden = still();
+    if (still()) finished();
+    else if ('IntersectionObserver' in window) {
+      replay.hidden = false; set(0, -1, -1);      // the rail and signal are placed by the ResizeObserver below, once the page has its first layout
+      var io2 = new IntersectionObserver(function (en) { if (en[0].isIntersecting && !ran && !browse.hidden) { io2.disconnect(); run(); } }, { threshold: 0.3 });
+      io2.observe(box);
+    } else finished();
+    return { sync: sync, state: function () { return box.getAttribute('data-state'); } };
+  })();
 
   /* ---- Detail view ----------------------------------------------------------------------------- */
   var cur = null, big = null, art = null, left = null, pageTitle = doc.title;
@@ -359,7 +472,7 @@
       li.appendChild(b); stepsEl.appendChild(li);
     });
     enquire.href = '../index.html?workflow=' + encodeURIComponent(w.name) + '&wfid=' + w.n + '&wfcat=' + encodeURIComponent(CAT[w.cat]) + '#enquiry';
-    enquire.setAttribute('aria-label', 'Build this workflow for my business: ' + w.name);
+    enquire.setAttribute('aria-label', 'Build this workflow: ' + w.name);
     var cta2 = view.querySelector('[data-wf-cta]'); if (cta2) { cta2.setAttribute('href', enquire.getAttribute('href')); cta2.setAttribute('aria-label', enquire.getAttribute('aria-label')); }
     doc.title = w.name + ' — ' + CAT[w.cat] + ' workflow | ARQOLUME';
     // the full illustration, with its input / transformation / result captions
@@ -373,13 +486,13 @@
     o = o || {};
     var w = BY[slug]; if (!w) return false;
     if (cur === w && !view.hidden) return true;
-    if (view.hidden) left = { y: window.pageYOffset, known: !o.direct };
+    if (view.hidden) { left = { y: window.pageYOffset, known: !o.direct, opener: opener }; opener = null; }
     cur = w; userPaused = false;
     browse.hidden = true; view.hidden = false; galleryChanged();
     fill(); mountBig(false);
     if (o.push) { try { history.pushState({ wf: slug }, '', '#workflow=' + slug); } catch (e) {} }
     if (o.top !== false) window.scrollTo(0, 0);
-    if (o.focus !== false) T('name').focus({ preventScroll: true });
+    if (o.focus !== false) doc.getElementById('wf-name').focus({ preventScroll: true });
     return true;
   }
   function close(o) {
@@ -390,17 +503,21 @@
     if (art) { art.destroy(); art = null; artHost.classList.remove('is-live'); }
     cur = null; view.hidden = true; browse.hidden = false; doc.title = pageTitle;
     if (o.push) { try { history.pushState(null, '', '#workflows'); } catch (e) {} }
-    var c = slug && cards[slug];
-    if (c && c.card.hidden) setFilter(c.w.cat);
+    var c = slug && cards[slug], op = left && left.opener;
+    if (c) reveal(c);
     var place = function () {
       if (left && left.known) window.scrollTo(0, left.y);
-      if (c) { var r = c.btn.getBoundingClientRect(); if (!left || !left.known || r.top < 90 || r.bottom > window.innerHeight - 10) c.btn.scrollIntoView({ block: 'center' }); c.btn.focus({ preventScroll: true }); }
+      var tg = op && op.isConnected && !op.closest('[hidden]') ? op : c && c.btn;      // Back returns to whatever opened the view: the card, or "See it run"
+      if (tg) { var r = tg.getBoundingClientRect(); if (!left || !left.known || r.top < 90 || r.bottom > window.innerHeight - 10) tg.scrollIntoView({ block: 'center' }); tg.focus({ preventScroll: true }); }
       galleryChanged();
     };
     place(); requestAnimationFrame(place);
   }
   function step(d) { var list = visible(); if (list.indexOf(cur) === -1) list = D.list; var i = list.indexOf(cur); open(list[(i + d + list.length) % list.length].slug, { push: true, top: false, focus: false }); }
+  var featOpen = browse.querySelector('[data-wf-feature-open]');
+  if (featOpen) featOpen.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); opener = featOpen; open('approval-gate', { push: true }); });
   T('back').addEventListener('click', function () { close({ push: true }); });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !view.hidden && !e.defaultPrevented && !(e.target.closest && e.target.closest('input, textarea, select, [role="dialog"]'))) { e.preventDefault(); close({ push: true }); } });   // Escape leaves the detail view, like Back
   T('prev').addEventListener('click', function () { step(-1); });
   T('next').addEventListener('click', function () { step(1); });
   playBtn.addEventListener('click', function () {
@@ -418,7 +535,7 @@
   if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; refresh(); }).observe(stageHost);
   function motionChanged() {
     var p = still();
-    galleryChanged();
+    galleryChanged(); if (flow) flow.sync();
     if (p && big) big.finish();
     if (!p && cur && !art && MOTION) { art = MOTION.mount(artHost, cur.n); if (art) artHost.classList.add('is-live'); }
     refresh();
@@ -440,5 +557,5 @@
   browse.classList.add('is-ready');
   var first = slugFromHash();
   if (first) open(first, { direct: true, focus: false });
-  window.ArqWorkflows.ui = { open: function (s9) { return open(s9, { push: true }); }, close: function () { close({ push: true }); }, current: function () { return cur ? cur.slug : null; }, diagram: function () { return big; }, art: function () { return art; }, cards: cards, pointer: function () { return fineQ.matches; }, ambient: function (on) { ambient = !!on; spotPlan(); }, setFilter: setFilter, state: state };
+  window.ArqWorkflows.ui = { flow: flow, open: function (s9) { return open(s9, { push: true }); }, close: function () { close({ push: true }); }, current: function () { return cur ? cur.slug : null; }, diagram: function () { return big; }, art: function () { return art; }, cards: cards, pointer: function () { return fineQ.matches; }, ambient: function (on) { ambient = !!on; spotPlan(); }, setFilter: setFilter, state: state };
 })();

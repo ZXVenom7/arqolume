@@ -23,6 +23,9 @@
   <link rel="stylesheet" href="../../assets/css/site.css">
   <link rel="stylesheet" href="../../assets/css/work.css">
   <script>document.documentElement.classList.add('js');if(location.protocol==='file:'){document.write('<link rel="stylesheet" href="../../assets/css/fonts-embedded.css">');}</script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Salt & Ember","alternativeHeadline":"Concept project: a fictional business and brief, designed and built by ARQOLUME. Not client work.","description":"Concept project by ARQOLUME: bold menu typography and a phone-first restaurant site that answers what&#x27;s cooking, when it&#x27;s open and how to get there.","url":"https://arqolume.com/work/salt-and-ember/","creator":{"@type":"Organization","@id":"https://arqolume.com/#org","name":"ARQOLUME","url":"https://arqolume.com/"},"isFamilyFriendly":true},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://arqolume.com/"},{"@type":"ListItem","position":2,"name":"Our Work","item":"https://arqolume.com/work/"},{"@type":"ListItem","position":3,"name":"Salt & Ember","item":"https://arqolume.com/work/salt-and-ember/"}]}]}
+  </script>
 </head>
 <body class="case p-ember">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -39,7 +42,7 @@
           <li><a href="../../index.html#contact">Contact</a></li>
         </ul>
       </nav>
-      <a class="btn btn--primary btn--small header-cta" href="../../index.html?service=web#enquiry">Let's Talk</a>
+      <a class="btn btn--primary btn--small header-cta" href="../../index.html?project=salt-and-ember#enquiry">Let's talk</a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu"><span class="bars" aria-hidden="true"></span>Menu</button>
     </div>
   </header>
@@ -59,8 +62,8 @@
       </ul>
     </nav>
     <div class="mm-foot">
-      <a class="btn btn--primary" href="../../index.html?service=web#enquiry">Let's Talk</a>
-      <p class="muted">Crafting Digital Experiences Beyond Ordinary.</p>
+      <a class="btn btn--primary" href="../../index.html?project=salt-and-ember#enquiry">Let's talk</a>
+      <p class="muted">Websites, web applications and AI, from one studio.</p>
     </div>
   </div>
 
@@ -85,7 +88,18 @@
       </div>
     </section>
 
-    <section class="case-section" aria-labelledby="ember-demo-title">
+    <section class="case-section case-overview" aria-labelledby="em-overview-title">
+      <div class="wrap">
+        <h2 class="visually-hidden" id="em-overview-title">Objective, design direction and technical approach</h2>
+        <dl class="case-trio">
+          <div><dt>Objective</dt><dd>Give guests a site they can use <strong>with one hand, standing on the pavement</strong>, that answers what is cooking, whether the restaurant is open and where it is.</dd></div>
+          <div><dt>Design direction</dt><dd>Condensed capitals set big enough to read across a room, with ember orange used only for what is hot right now. The printed menu speaks in the same voice.</dd></div>
+          <div><dt>Technical approach</dt><dd>A mobile-first static page. The menu is real text rather than a PDF, so it is fast on a weak signal, zoomable, translatable and readable by search engines. Open-now status comes from the opening hours.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="case-section case-section--alt" aria-labelledby="ember-demo-title">
       <div class="wrap ember-stage">
         <div class="phone-frame ember-phone" data-preview="menu">
           <div class="screen">
@@ -108,6 +122,31 @@
           <p>Restaurant sites often open with a slideshow and hide the menu in a PDF. Here the first screen answers what a hungry guest actually asks: <strong>what's cooking, are you open right now, and where are you?</strong></p>
           <p>The open/closed badge is calculated from today's hours and the time on your device. The menu is real text — searchable, readable by screen readers and easy for the kitchen to update — with dietary filters that remove dishes rather than just greying them out.</p>
           <p class="ai-note">Dishes, prices, hours and address are fictional. Food images are AI-assisted.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="case-section" aria-labelledby="em-preview-title">
+      <div class="wrap">
+        <div class="case-cols" style="margin-bottom:var(--s-7)">
+          <div class="case-text">
+            <p class="label">Live preview</p>
+            <h2 id="em-preview-title">Desktop and mobile.</h2>
+          </div>
+          <div class="case-text"><p>The complete demo site at real desktop and phone sizes. Choose a size, then load it and use it.</p></div>
+        </div>
+        <div class="cs-pv" data-cs-preview data-slug="salt-and-ember" data-mode="desktop">
+          <div class="cs-pv-bar">
+            <div class="cs-pv-switch" role="group" aria-label="Preview size"><button type="button" data-pv="desktop" aria-pressed="true">Desktop</button><button type="button" data-pv="mobile" aria-pressed="false">Mobile</button></div>
+            <a class="cs-pv-full" href="demo/index.html">Open as a full page</a>
+          </div>
+          <div class="cs-pv-stage" data-pv-stage>
+            <div class="cs-pv-vp" data-pv-vp>
+              <img src="../../assets/img/stage/poster-salt-and-ember-desktop.webp" width="1280" height="723" alt="" loading="lazy" decoding="async" data-pv-poster>
+            </div>
+            <button class="cs-pv-load" type="button" data-pv-load hidden>Load the live demo</button>
+          </div>
+          <p class="cs-pv-note">Concept project. The demo runs in your browser; nothing in it is booked, sold or sent.</p>
         </div>
       </div>
     </section>
@@ -168,6 +207,33 @@
       </div>
     </section>
 
+    <section class="case-section" aria-labelledby="em-features-title">
+      <div class="wrap case-cols">
+        <div class="case-text">
+          <p class="label">Key features</p>
+          <h2 id="em-features-title">What the demo does.</h2>
+        </div>
+        <ul class="case-features">
+          <li><strong>Open now</strong> status that answers before the full timetable does.</li>
+          <li><strong>Menu as text,</strong> in sections you can switch with one tap.</li>
+          <li><strong>Filters that remove</strong> dishes a guest cannot order, with a message when a section is empty.</li>
+          <li><strong>Opening hours</strong> for the week, with today marked.</li>
+          <li><strong>Directions</strong> that start from the nearest landmark.</li>
+          <li><strong>A printable menu</strong> in the same typography as the site.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="case-section case-section--alt" aria-labelledby="em-demonstrates-title">
+      <div class="wrap case-cols">
+        <div class="case-text">
+          <p class="label">Takeaway</p>
+          <h2 id="em-demonstrates-title">What this demonstrates</h2>
+        </div>
+        <div class="case-text"><p>How a restaurant site can be built around the three questions guests actually ask, answered in one tap on a phone, with a typographic identity that still reads on a small screen.</p><p class="ai-note">Concept project: a fictional business and brief, designed and built by ARQOLUME. It is not client work and no results are claimed.</p></div>
+      </div>
+    </section>
+
     <section class="case-next" aria-labelledby="next-title">
       <div class="wrap row">
         <a class="next-link" href="../ledgerline/index.html">
@@ -175,8 +241,6 @@
           <span class="h2" id="next-title">Ledgerline →</span>
         </a>
         <div class="case-cta">
-          <p class="lead">Want something built with this much care for your business?</p>
-          <a class="btn btn--primary" href="../../index.html?service=web#enquiry">Start a Project <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
           <a class="arrow-link" href="../index.html">All selected work</a>
         </div>
       </div>
@@ -184,25 +248,31 @@
   </main>
 
   <footer class="site-footer">
+    <div class="footer-close">
+      <div class="wrap footer-close-in">
+        <p class="label footer-close-label">Start a project</p>
+        <p class="display footer-statement">Let’s build <span>what’s next.</span></p>
+        <p class="footer-close-lead">Tell us what you want to build. We reply personally, with a clear next step.</p>
+        <div class="footer-close-actions">
+          <a class="btn btn--primary btn--lg" href="../../index.html?project=salt-and-ember#enquiry">Start a project like this <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+          <a class="footer-mail" href="mailto:hello@arqolume.com" data-contact-email><span data-show-address>hello@arqolume.com</span></a>
+        </div>
+      </div>
+    </div>
     <div class="wrap">
       <div class="footer-grid">
         <div class="footer-brand">
           <img src="../../assets/img/brand/arqolume-horizontal-dark.svg" alt="ARQOLUME" width="200" height="52" loading="lazy">
-          <p class="tagline">Crafting Digital Experiences Beyond Ordinary.</p>
-          <p>Salt &amp; Ember is a concept project: a fictional business and brief, designed and built by ARQOLUME to show our approach. It is not client work.</p>
+          <p class="tagline">Websites, web applications and AI systems, designed and engineered in one place.</p>
+          <p>An independent studio, available to businesses worldwide.</p>
         </div>
         <nav class="footer-col" aria-label="Footer">
           <h2>Navigate</h2>
-          <ul><li><a href="../../index.html">Home</a></li><li><a href="../index.html">Our Work</a></li><li><a href="../../design-studio/index.html">Design Studio</a></li><li><a href="../../workflows/index.html">Workflows</a></li><li><a href="../../index.html#about">About</a></li><li><a href="../../index.html#contact">Contact</a></li></ul>
+          <ul><li><a href="../../index.html">Home</a></li><li><a href="../../work/index.html">Our Work</a></li><li><a href="../../design-studio/index.html">Design Studio</a></li><li><a href="../../workflows/index.html">Workflows</a></li><li><a href="../../index.html#about">About</a></li><li><a href="../../index.html#contact">Contact</a></li></ul>
         </nav>
         <div class="footer-col">
-          <h2>Concept projects</h2>
-          <ul>
-            <li><a href="../maison-aurele/index.html">Maison Aurèle</a></li>
-            <li><a href="../salt-and-ember/index.html">Salt &amp; Ember</a></li>
-            <li><a href="../ledgerline/index.html">Ledgerline</a></li>
-            <li><a href="../orrin-goods/index.html">Orrin Goods</a></li>
-          </ul>
+          <h2>Services</h2>
+          <ul><li><a href="../../index.html?service=web#enquiry" data-service="web">Website Development</a></li><li><a href="../../index.html?service=webapp#enquiry" data-service="webapp">Web Application Development</a></li><li><a href="../../index.html?service=ai#enquiry" data-service="ai">AI Integration &amp; Automation</a></li><li><a href="../../index.html?service=agents#enquiry" data-service="agents">AI Agents &amp; Intelligent Systems</a></li><li><a href="../../index.html?service=custom#enquiry" data-service="custom">Custom Digital Solutions</a></li><li><a href="../../index.html?service=3d#enquiry" data-service="3d">3D &amp; Interactive Experiences</a></li></ul>
         </div>
         <div class="footer-col">
           <h2>Contact</h2>
@@ -210,14 +280,15 @@
             <li><a href="../../index.html#enquiry">Project enquiry form</a></li>
             <li data-contact-email><a href="mailto:hello@arqolume.com" data-show-address>hello@arqolume.com</a></li>
           </ul>
-          <div data-social-col><h2 style="margin-top:1.5rem">Follow</h2><ul data-social-list><li><a class="social-link" data-social="instagram" href="https://www.instagram.com/arqolume/" target="_blank" rel="noopener noreferrer" aria-label="ARQOLUME on Instagram, @arqolume (opens in a new tab)"><svg class="social-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="4.6"/><circle cx="12" cy="12" r="3.9"/><circle cx="17.1" cy="6.9" r="0.6" fill="currentColor"/></svg><span>Instagram</span></a></li></ul></div>
+          <div data-social-col><h2 class="footer-follow">Follow</h2><ul data-social-list><li><a class="social-link" data-social="instagram" href="https://www.instagram.com/arqolume/" target="_blank" rel="noopener noreferrer" aria-label="ARQOLUME on Instagram, @arqolume (opens in a new tab)"><svg class="social-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="4.6"/><circle cx="12" cy="12" r="3.9"/><circle cx="17.1" cy="6.9" r="0.6" fill="currentColor"/></svg><span>Instagram</span></a></li></ul></div>
         </div>
       </div>
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> ARQOLUME. All rights reserved.</span>
-        <span>Engineered with creativity. Powered by innovation.</span>
+        <span>Salt &amp; Ember is a concept project: a fictional business and brief, designed and built by ARQOLUME. It is not client work.</span>
       </div>
     </div>
+    <div class="footer-mark" aria-hidden="true"><img src="../../assets/img/brand/arqolume-wordmark-dark.svg" alt="" width="1240" height="160" loading="lazy" decoding="async"></div>
   </footer>
   <script src="../../assets/js/config.js"></script>
   <script src="../../assets/js/site.js" defer></script>

@@ -11,7 +11,7 @@
   var R = {
     /* ---- websites (name and address already on the study; the design note is added here) ---- */
     'opaline':         { take: 'Immersive studio site: one tactile 3D object that reacts to the pointer on a calm, paper-toned stage.' },
-    'veloce':          { take: 'Luxury automotive presentation: a dark stage, dramatic sidelight and camera angles that sell the silhouette.' },
+    'veloce':          { take: 'Luxury automotive presentation: a dark stage, dramatic sidelight and camera angles that sell the silhouette. (Study image: AI-generated concept car.)' },
     'foldware':        { take: 'Minimal product page: one hero object, generous white space and a finish selector that changes the product in place.' },
     'queue':           { take: 'Fast, dense product interface in graphite: issue lists and side panels instead of page loads.' },
     'type-spring':     { take: 'Motion-led typography: oversized letters with spring physics that answer the visitor\'s input.' },

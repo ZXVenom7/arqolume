@@ -268,7 +268,7 @@
   }
   function landing(card) {
     // The new artwork's own parts arrive left to right as it lands (Mark, Type & colour, Application…).
-    var parts = $$('.sv-brand > div, .sv-flow .flow-step, .sv-sheet figure', card);
+    var parts = $$('.sv-flow .flow-step, .app-kpis > div, .app-row, .ag-req, .sys-node', card);
     parts.forEach(function (el, i) {
       // Dimmed, never hidden: the incoming artwork is readable from the moment the old card moves.
       live.push(el.animate([{ opacity: 0.4, translate: '0 10px' }, { opacity: 1, translate: '0 0' }],
@@ -890,6 +890,7 @@
     var select = form.elements.service;
     var params = new URLSearchParams(window.location.search);
     var wanted = params.get('service');
+    wanted = ({ creative: 'custom', brand: 'custom' })[wanted] || wanted;
     if (wanted && select && $$('option', select).some(function (o) { return o.value === wanted; })) {
       select.value = wanted;
       var note = $('#service-note', form);
@@ -906,7 +907,7 @@
         setError('service', '');
         try { history.pushState(null, '', '?service=' + encodeURIComponent(id) + '#enquiry'); } catch (err) {}
         doc.getElementById('enquiry').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
-        setTimeout(function () { select.focus({ preventScroll: true }); }, reduceMotion.matches ? 0 : 700);
+        setTimeout(function () { firstEmpty().focus({ preventScroll: true }); }, reduceMotion.matches ? 0 : 700);
       });
     });
 
@@ -922,12 +923,24 @@
          Workflows     → ?workflow=Name&wfid=1…40&wfcat=…
        It is named beside the form, written into the message as one editable sentence, and sent with the
        enquiry as its own fields (selection_type, selection, selection_url, selection_category). */
-    var AUTO = /I(?:'m interested in an? (?:website|app) based on the [^\n]{1,60}? concept|'d like an? (?:website|app) with a similar experience to [^\n]{1,300}?, built with my own branding and content|'d like to build the [^\n]{1,90}? workflow[^\n]{0,80}? for my business)\./;
+    var AUTO = /I(?:'m interested in a project like the [^\n]{1,40}? concept[^\n]{0,90}?|'m interested in an? (?:website|app) based on the [^\n]{1,60}? concept|'d like an? (?:website|app) with a similar experience to [^\n]{1,300}?, built with my own branding and content|'d like to build the [^\n]{1,90}? workflow[^\n]{0,80}? for my business)\./;
     function tidy(t, n) { return (t || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
     function safeUrl(u) { u = tidy(u, 200); return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(u) ? u : ''; }
     var selection = null;
     (function () {
       var ref = tidy(params.get('reference'), 60), wf = tidy(params.get('workflow'), 60), old = tidy(params.get('design'), 40);
+      var PROJECTS = {
+        'ledgerline': ['Ledgerline', 'webapp', 'an invoice workflow for a finance team'],
+        'maison-aurele': ['Maison Aurèle', 'web', 'a booking website for a salon'],
+        'orrin-goods': ['Orrin Goods', 'web', 'an online shop with product finishes'],
+        'salt-and-ember': ['Salt & Ember', 'web', 'a restaurant website with menu and reservations']
+      }, pj = PROJECTS[params.get('project')];
+      if (pj && !wf && !ref && !old) {
+        selection = { type: 'project', label: 'Chosen project', name: pj[0], url: '', category: 'Concept project', service: pj[1],
+          text: pj[0] + ' · Concept project',
+          sentence: "I'm interested in a project like the " + pj[0] + ' concept (' + pj[2] + ').' };
+        return;
+      }
       var type = params.get('type') === 'app' ? 'app' : 'website', an = type === 'app' ? 'an app' : 'a website';
       if (wf) {
         var id = parseInt(params.get('wfid'), 10), cat = tidy(params.get('wfcat'), 50);
@@ -955,18 +968,30 @@
       else if (msgEl.value.indexOf(sentence) === -1) msgEl.value = (msgEl.value.replace(/\s+$/, '') + '\n\n' + sentence).slice(0, 3000);
       saveDraft();
       if (selection.service && select && !select.value) select.value = selection.service;
+      var refEl = form.elements.reference; if (refEl && !refEl.value) refEl.value = selection.text.slice(0, 200);
       if (dNote) {
         var kindEl = $('[data-design-kind]', dNote); if (kindEl) kindEl.textContent = selection.label;
-        $('[data-design-text]', dNote).textContent = selection.text;
+        $('[data-design-text]', dNote).textContent = selection.name;     // the full detail is in the Reference field
         dNote.hidden = false;
         $('[data-design-clear]', dNote).addEventListener('click', function () {
           clearSelection();
+          if (form.elements.reference) form.elements.reference.value = '';
           msgEl.value = msgEl.value.replace(sentence, '').replace(/^\s+|\s+$/g, '');
           saveDraft(); updateCount();
           try { history.replaceState(null, '', window.location.pathname + '#enquiry'); } catch (err) {}
           msgEl.focus();
         });
       }
+    }
+
+    // Arriving at the form from a service, project, reference or workflow link puts the cursor in the first empty field.
+    function firstEmpty() {
+      var order = ['name', 'email', 'company'].map(function (n) { return form.elements[n]; }).filter(Boolean);
+      for (var i = 0; i < order.length; i++) if (!order[i].value) return order[i];
+      return msgEl || order[0];
+    }
+    if (location.hash === '#enquiry' && (selection || params.get('service'))) {
+      setTimeout(function () { try { firstEmpty().focus({ preventScroll: true }); } catch (err) {} }, reduceMotion.matches ? 50 : 900);
     }
 
     // Live character counter.
@@ -991,6 +1016,7 @@
         name: form.elements.name.value.trim(),
         email: form.elements.email.value.trim(),
         company: form.elements.company.value.trim(),
+        reference: form.elements.reference ? form.elements.reference.value.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 200) : '',
         service: form.elements.service.value,
         budget: (form.querySelector('input[name="budget"]:checked') || {}).value || '',
         message: form.elements.message.value.trim(),
@@ -1068,10 +1094,9 @@
         showStatus('success', '<h3>Thank you</h3><p>Your enquiry has been received.</p>');
         return;
       }
-      if (Date.now() - startedAt < 2500) {
-        showStatus('error', '<h3>That was very quick</h3><p>Please check your details, then send again.</p>');
-        return;
-      }
+      // Bot guard: a send within 2.5 s of the form starting waits out the rest quietly (autofill users never see an error).
+      var early = 2500 - (Date.now() - startedAt);
+      if (early > 0) { pending = true; setTimeout(function () { pending = false; submit(); }, early); return; }
       if (!configured) { showStatus('info', unavailableContent(true)); statusBox.focus(); return; }
       if (provider === 'netlify' && !onWeb) {
         showStatus('info', '<h3>Your enquiry was not sent</h3><p>This is a local copy of the site. The enquiry form sends from the published website only. Your details are still in the form.</p>' +
@@ -1082,9 +1107,9 @@
       var payload, headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
       var serviceLabel = (select.options[select.selectedIndex] || {}).text;
       if (provider === 'web3forms') {
-        payload = { access_key: E.accessKey, subject: E.subject, from_name: 'ARQOLUME website', replyto: v.email, name: v.name, email: v.email, company: v.company, service: serviceLabel, budget: v.budget, message: v.message, botcheck: '' };
+        payload = { access_key: E.accessKey, subject: E.subject, from_name: 'ARQOLUME website', replyto: v.email, name: v.name, email: v.email, company: v.company, service: serviceLabel, budget: v.budget, reference: v.reference, message: v.message, botcheck: '' };
       } else {
-        payload = { name: v.name, email: v.email, _replyto: v.email, company: v.company, service: serviceLabel, service_id: v.service, budget: v.budget, message: v.message, _subject: E.subject, _gotcha: '' };
+        payload = { name: v.name, email: v.email, _replyto: v.email, company: v.company, service: serviceLabel, service_id: v.service, budget: v.budget, reference: v.reference, message: v.message, _subject: E.subject, _gotcha: '' };
       }
       // The reference or workflow the visitor chose travels as its own fields, as well as in the message.
       if (selection) { payload.selection_type = selection.type; payload.selection = selection.name; payload.selection_url = selection.url; payload.selection_category = selection.category; }
@@ -1093,7 +1118,7 @@
       if (provider === 'netlify') {
         // Netlify Forms takes a normal form post to the site itself. Field names match the form in index.html,
         // which is where Netlify learns them when the site is deployed.
-        var fields = { 'form-name': form.getAttribute('name') || 'arqolume-enquiries', subject: E.subject || '', name: v.name, email: v.email, company: v.company, service: serviceLabel, budget: v.budget, message: v.message,
+        var fields = { 'form-name': form.getAttribute('name') || 'arqolume-enquiries', subject: E.subject || '', name: v.name, email: v.email, company: v.company, service: serviceLabel, budget: v.budget, reference: v.reference, message: v.message,
           selection_type: payload.selection_type || '', selection: payload.selection || '', selection_url: payload.selection_url || '', selection_category: payload.selection_category || '', page: payload.page, website: '' };
         target = '/'; headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
         body = Object.keys(fields).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]); }).join('&');
