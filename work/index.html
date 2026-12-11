@@ -69,8 +69,18 @@
         <div class="section-head section-head--split">
           <p class="label">Our Work</p>
           <h1 class="h2" id="work-title">Selected work. Unlimited possibilities.</h1>
-          <p class="lead reveal">Four concept projects, each a small working website. Pick one, press Explore demo and use it right here — scroll, tap and type inside the laptop and the phone.</p>
+          <p class="lead reveal">Four concept projects, each a small working website. Pick one, press Try the demo and use it right here — scroll, tap and type inside the laptop and the phone.</p>
         </div>
+
+        <aside class="work-feature" aria-labelledby="work-feature-title">
+          <p class="label label--violet">For business systems</p>
+          <h2 class="work-feature-title" id="work-feature-title">Ledgerline: an invoice workflow a finance team can follow.</h2>
+          <p>Step one invoice from capture through extraction and matching to approval. <span class="concept-tag">Concept project</span> <span class="work-feature-note">Sample invoices and figures, not client data.</span></p>
+          <div class="sc-actions">
+            <a class="btn" href="#project=ledgerline" data-sc-pick="ledgerline">Try the Ledgerline demo</a>
+            <a class="text-link sc-full" href="ledgerline/index.html">Read the case study</a>
+          </div>
+        </aside>
 
         <div class="showcase" data-showcase data-work-base="" data-asset-base="../">
           <div class="sc-tabs" role="tablist" aria-label="Concept projects"><button class="sc-tab" type="button" role="tab" id="sc-tab-0" aria-selected="true" tabindex="0" aria-controls="sc-panel" data-project="maison-aurele"><span class="n">01</span><b>Maison Aurèle</b><span class="k">Beauty salon</span></button><button class="sc-tab" type="button" role="tab" id="sc-tab-1" aria-selected="false" tabindex="-1" aria-controls="sc-panel" data-project="salt-and-ember"><span class="n">02</span><b>Salt &amp; Ember</b><span class="k">Restaurant</span></button><button class="sc-tab" type="button" role="tab" id="sc-tab-2" aria-selected="false" tabindex="-1" aria-controls="sc-panel" data-project="ledgerline"><span class="n">03</span><b>Ledgerline</b><span class="k">Tech startup</span></button><button class="sc-tab" type="button" role="tab" id="sc-tab-3" aria-selected="false" tabindex="-1" aria-controls="sc-panel" data-project="orrin-goods"><span class="n">04</span><b>Orrin Goods</b><span class="k">E-commerce</span></button></div>
@@ -84,8 +94,9 @@
               <div class="sc-side">
                 <p class="sc-try"><b>Try it</b> <span data-sc-text="try">Pick a treatment, then explore appointment times.</span></p>
                 <div class="sc-actions">
-                  <a class="btn btn--primary" href="maison-aurele/demo/index.html" data-sc-link="demo">Open full demo <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+                  <button class="btn btn--primary" type="button" data-sc="try">Try the demo <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
                   <a class="btn" href="maison-aurele/index.html" data-sc-link="case">Case study</a>
+                  <a class="text-link sc-full" href="maison-aurele/demo/index.html" data-sc-link="demo">Open as a full page <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
                 </div>
               </div>
             </div>
@@ -96,7 +107,7 @@
                   <button type="button" data-dev="phone" aria-pressed="true">Phone</button>
                   <button type="button" data-dev="laptop" aria-pressed="false">Laptop</button>
                 </div>
-                <button class="sc-ctl sc-explore" type="button" data-sc="explore"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5l9.5 4.2-4 1.5-1.6 4L3 2.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Explore demo</button>
+                <button class="sc-ctl sc-explore" type="button" data-sc="explore"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5l9.5 4.2-4 1.5-1.6 4L3 2.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Try the demo</button>
                 <button class="sc-ctl sc-exit" type="button" data-sc="exit" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.6"/></svg>Exit demo <kbd>Esc</kbd></button>
                 <button class="sc-ctl" type="button" data-sc="reset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5V5h2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Reset preview</button>
                 <button class="sc-ctl" type="button" data-sc="expand"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Expand</button>
@@ -108,14 +119,14 @@
                   <div class="dev dev-laptop" data-dev-box="laptop">
                     <img class="dev-hw" src="../assets/img/stage/laptop-1600.webp" srcset="../assets/img/stage/laptop-1600.webp 1600w, ../assets/img/stage/laptop-2400.webp 2400w" sizes="(min-width: 760px) 86vw, 120vw" width="1600" height="975" alt="" loading="lazy" decoding="async">
                     <div class="dev-scr" data-vw="1280" data-vh="723">
-                      <button class="dev-catch" type="button" data-catch="laptop" aria-label="Explore the demo in the laptop"><span>Explore demo</span></button>
+                      <button class="dev-catch" type="button" data-catch="laptop" aria-label="Try the demo in the laptop"><span>Try the demo</span></button>
                       <div class="dev-vp"><img class="dev-poster" src="../assets/img/stage/poster-maison-aurele-desktop.webp" width="1280" height="723" alt="" loading="lazy" decoding="async"></div>
                     </div>
                   </div>
                   <div class="dev dev-phone" data-dev-box="phone">
                     <img class="dev-hw" src="../assets/img/stage/phone-566.webp" srcset="../assets/img/stage/phone-283.webp 283w, ../assets/img/stage/phone-566.webp 566w" sizes="(min-width: 760px) 19vw, 72vw" width="566" height="1190" alt="" loading="lazy" decoding="async">
                     <div class="dev-scr" data-vw="390" data-vh="880">
-                      <button class="dev-catch" type="button" data-catch="phone" aria-label="Explore the demo in the phone"><span>Explore demo</span></button>
+                      <button class="dev-catch" type="button" data-catch="phone" aria-label="Try the demo in the phone"><span>Try the demo</span></button>
                       <div class="dev-vp"><img class="dev-poster" src="../assets/img/stage/poster-maison-aurele-mobile.webp" width="600" height="1354" alt="" loading="lazy" decoding="async"></div>
                     </div>
                   </div>

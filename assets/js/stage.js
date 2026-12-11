@@ -123,16 +123,24 @@
       if (!state.expanded && devs[k].frame) { try { devs[k].frame.focus({ preventScroll: true }); } catch (e) { devs[k].frame.focus(); } }
       status.textContent = 'Inside the ' + PROJECTS[state.project].name + ' demo. Press Escape or Exit demo to leave.';
     } else {
-      if (opts.focus) exploreBtn.focus({ preventScroll: true });
+      if (opts.focus) back().focus({ preventScroll: true });
       if (!opts.quiet) status.textContent = 'Left the demo.';
     }
   }
+  var enteredAt = 0;   // a deliberate entry is not undone by a scroll report that was already on its way
   function explore(device) {
+    enteredAt = performance.now();
     if (!state.armed) { state.armed = true; sync(); }
     if (!wideQ.matches) { if (device) state.show = device; expand(); return; }   // small screens: straight to the expanded view
     setExploring(true, { device: device });
   }
-  exploreBtn.addEventListener('click', function () { explore(); });
+  /* The control that opened the demo gets focus back when the visitor leaves it. */
+  var opener = null;
+  function back() { var o = opener && opener.isConnected && opener.offsetParent !== null ? opener : exploreBtn; opener = null; return o; }
+  function reveal() { var y = shell.getBoundingClientRect().top; if (y < 70 || y > window.innerHeight * 0.45) window.scrollBy({ top: y - 96, behavior: motionPaused() ? 'auto' : 'smooth' }); }
+  exploreBtn.addEventListener('click', function () { opener = null; explore(); });
+  var tryBtn = box.querySelector('[data-sc="try"]');
+  if (tryBtn) tryBtn.addEventListener('click', function () { opener = tryBtn; if (wideQ.matches) reveal(); explore(); });
   exitBtn.addEventListener('click', function () { setExploring(false, { focus: true }); });
   catches.forEach(function (b) { b.addEventListener('click', function () { explore(b.getAttribute('data-catch')); }); });
 
@@ -218,9 +226,17 @@
     if (wideQ.matches) state.show = 'phone';
     setExploring(false, { quiet: true });
     sync();
-    (wideQ.matches ? expandBtn : exploreBtn).focus();
+    back().focus();
   }
   expandBtn.addEventListener('click', expand);
+  /* A link elsewhere on the page (or #project=slug in the address) picks a project; only a click steps into it. */
+  function indexOf(slug) { for (var i = 0; i < tabs.length; i++) if (tabs[i].getAttribute('data-project') === slug) return i; return -1; }
+  [].slice.call(document.querySelectorAll('[data-sc-pick]')).forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var i = indexOf(a.getAttribute('data-sc-pick')); if (i < 0) return;
+      e.preventDefault(); select(i); opener = a; if (wideQ.matches) reveal(); explore();
+    });
+  });
   closeBtn.addEventListener('click', collapse);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -283,10 +299,12 @@
     new IntersectionObserver(function (es, obs) { if (es[0].isIntersecting) { arm(); obs.disconnect(); } }, { rootMargin: '400px 0px' }).observe(stage);
     new IntersectionObserver(function (es, obs) { if (es[0].isIntersecting) { arrive(); obs.disconnect(); } }, { threshold: 0.25 }).observe(stage);
     // Scrolling the stage away ends Explore mode, so the page never stays captured by a demo out of sight.
-    new IntersectionObserver(function (es) { if (!es[0].isIntersecting && state.exploring && !state.expanded) setExploring(false, { quiet: true }); }).observe(stage);
+    new IntersectionObserver(function (es) { if (!es[0].isIntersecting && state.exploring && !state.expanded && performance.now() - enteredAt > 800) setExploring(false, { quiet: true }); }).observe(stage);
   } else { arm(); stage.classList.add('is-arrived'); }
 
   var onWide = function () { if (!state.expanded) state.show = wideQ.matches ? 'phone' : state.show; sync(); tilt(0, 0); };
   if (wideQ.addEventListener) wideQ.addEventListener('change', onWide); else wideQ.addListener(onWide);
   sync();
+  var picked = /^#project=([a-z-]+)$/.exec(window.location.hash || ''), pi = picked ? indexOf(picked[1]) : -1;
+  if (pi > 0) select(pi);
 })();

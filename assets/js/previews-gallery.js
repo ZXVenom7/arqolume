@@ -20,8 +20,10 @@
     web: { label: 'Websites', noun: 'websites', one: 'website', cats: [['ecom', 'E-commerce & Products'], ['studio', 'Portfolios & Creative Studios'], ['saas', 'Software & SaaS'], ['biz', 'Business & Services'], ['travel', 'Travel & Hospitality'], ['edit', 'Editorial & Publishing']], first: 3 },
     app: { label: 'Apps', noun: 'apps', one: 'app', cats: [['shop', 'Shopping'], ['food', 'Food & Grocery'], ['travel', 'Travel'], ['health', 'Health & Fitness'], ['finance', 'Finance'], ['life', 'Lifestyle']], first: 5 }
   };
-  var state = { kind: 'web', filter: { web: 'all', app: 'all' } };
-  try { var saved = JSON.parse(sessionStorage.getItem('arq-previews') || 'null'); if (saved && KINDS[saved.kind]) { state.kind = saved.kind; state.filter.web = saved.filter.web || 'all'; state.filter.app = saved.filter.app || 'all'; } } catch (e) {}
+  var state = { kind: 'web', filter: { web: 'all', app: 'all' }, goal: '', q: '' };
+  /* Goal shortcuts map onto the catalogue's own categories. */
+  var GOALS = { sell: { label: 'selling products', web: ['ecom'], app: ['shop', 'food'] }, book: { label: 'bookings and stays', web: ['travel', 'biz'], app: ['travel'] }, software: { label: 'explaining software', web: ['saas'], app: [] } };
+  try { var saved = JSON.parse(sessionStorage.getItem('arq-previews') || 'null'); if (saved && KINDS[saved.kind]) { state.kind = saved.kind; state.filter.web = saved.filter.web || 'all'; state.filter.app = saved.filter.app || 'all'; state.goal = GOALS[saved.goal] ? saved.goal : ''; state.q = typeof saved.q === 'string' ? saved.q.slice(0, 60) : ''; } } catch (e) {}
   function persist() { try { sessionStorage.setItem('arq-previews', JSON.stringify(state)); } catch (e) {} }
 
   var kindBtns = [].slice.call(section.querySelectorAll('.pv-kind'));
@@ -48,6 +50,7 @@
     });
     panel.appendChild(filters);
     var count = el('p', 'pv-count'); count.setAttribute('aria-live', 'polite'); panel.appendChild(count);
+    var none = el('p', 'pv-none'); none.hidden = true; panel.appendChild(none);
     var allBtn = el('button', 'pv-all text-link', ''); allBtn.type = 'button';
     allBtn.addEventListener('click', function () { showAll[kind] = !showAll[kind]; applyFilter(kind); });
     panel.appendChild(allBtn);
@@ -61,10 +64,11 @@
       var grid = el('div', 'pv-grid' + (kind === 'app' ? ' pv-grid--app' : ''));
       items.forEach(function (d, i) {
         var card = el('article', 'pv-card'); card.setAttribute('data-id', d.id); card.setAttribute('data-i', i);
-        var btn = el('button', 'pv-open', frameHtml(d) + '<span class="pv-meta"><span class="pv-ref">Reference · ' + d.host + '</span><span class="pv-name">' + d.ref + (d.style ? ' <span class="pv-tag">' + d.style + '</span>' : '') + '</span><span class="pv-line">' + d.take + '</span></span>');
+        var thumb = el('div', 'pv-thumb', frameHtml(d)); thumb.setAttribute('aria-hidden', 'true'); thumb.setAttribute('inert', ''); thumb.inert = true;   // a picture of the study: nothing in it takes focus or is announced
+        var btn = el('button', 'pv-open', '<span class="pv-meta"><span class="pv-ref">Reference · ' + d.host + '</span><span class="pv-name">' + d.ref + (d.style ? ' <span class="pv-tag">' + d.style + '</span>' : '') + '</span><span class="pv-line">' + d.take + '</span></span>');
         btn.type = 'button'; btn.setAttribute('aria-label', 'Reference: ' + d.ref + ', a third-party ' + (kind === 'web' ? 'website' : 'app') + ' in ' + catLabel(d) + '. ' + d.take + ' Open the ARQOLUME study on the device stage.');
-        card.appendChild(btn); grid.appendChild(card);
-        cards[d.id] = { card: card, btn: btn, screen: btn.querySelector('.pv-screen'), ctl: null, d: d };
+        card.appendChild(thumb); card.appendChild(btn); grid.appendChild(card);
+        cards[d.id] = { card: card, btn: btn, screen: thumb.querySelector('.pv-screen'), ctl: null, d: d };
         wire(cards[d.id]);
       });
       g.appendChild(grid);
@@ -115,33 +119,71 @@
     c.btn.addEventListener('blur', function () { if (active === c) stopPreview(); });
     c.btn.addEventListener('pointermove', function (e) {            // shallow depth and a rim highlight
       if (e.pointerType !== 'mouse' || !fine.matches || still()) return;
-      var f = c.btn.querySelector('.pv-frame'), r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      var f = c.card.querySelector('.pv-frame'), r = f.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       f.style.setProperty('--tx', ((x - 0.5) * 5).toFixed(2)); f.style.setProperty('--ty', ((0.5 - y) * 4).toFixed(2));
       f.style.setProperty('--mx', x.toFixed(2)); f.style.setProperty('--my', y.toFixed(2));
     });
     c.btn.addEventListener('click', function () { stopPreview(); if (api.onSelect) api.onSelect(c.d.id, c.btn); });
   }
-  function clearTilt(c) { var f = c.btn.querySelector('.pv-frame'); f.style.removeProperty('--tx'); f.style.removeProperty('--ty'); }
+  function clearTilt(c) { var f = c.card.querySelector('.pv-frame'); f.style.removeProperty('--tx'); f.style.removeProperty('--ty'); }
 
   /* ---- Kind and filter ------------------------------------------------------------------ */
   var showAll = {};
+  function narrowed() { return !!(state.goal || state.q); }
+  function hay(d) { return d._hay || (d._hay = [d.ref, d.host, d.style, d.take, d.line, catLabel(d), d.kind === 'web' ? 'website' : 'app'].join(' ').toLowerCase()); }
+  function matches(d) {
+    if (state.goal && GOALS[state.goal][d.kind].indexOf(d.cat) === -1) return false;
+    if (!state.q) return true;
+    var h = hay(d); return state.q.toLowerCase().split(/\s+/).every(function (w) { return !w || h.indexOf(w) !== -1; });
+  }
+  function describe() { return (state.q ? '\u201c' + state.q + '\u201d' : '') + (state.q && state.goal ? ' in ' : '') + (state.goal ? GOALS[state.goal].label : ''); }
   function applyFilter(kind) {
-    var K = KINDS[kind], f = state.filter[kind], panel = panels[kind], shown = 0, total = 0;
+    var K = KINDS[kind], f = state.filter[kind], panel = panels[kind], shown = 0, total = 0, narrow = narrowed();
     var flipEls = window.ArqFlip && !panel.hidden ? [].slice.call(panel.querySelectorAll('.pv-card, .pv-group-head')) : null, flipWas = flipEls && window.ArqFlip.snap(flipEls);
     [].slice.call(panel.querySelectorAll('.pv-filter')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === f)); });
     [].slice.call(panel.querySelectorAll('.pv-group')).forEach(function (g) {
-      var mine = f === 'all' || g.getAttribute('data-cat') === f;
-      g.hidden = !mine;
+      var mine = f === 'all' || g.getAttribute('data-cat') === f, any = 0;
       var cs = [].slice.call(g.querySelectorAll('.pv-card'));
-      cs.forEach(function (card, i) { var vis = f !== 'all' || !!showAll[kind] || i < K.first; card.hidden = !vis; if (mine) { total++; if (vis) shown++; } });
-      var more = g.querySelector('.pv-more'); if (more) more.hidden = f !== 'all' || !!showAll[kind];
+      cs.forEach(function (card, i) {
+        var ok = !narrow || matches(cards[card.getAttribute('data-id')].d);
+        var vis = ok && (narrow || f !== 'all' || !!showAll[kind] || i < K.first);
+        card.hidden = !vis; if (mine && ok) { total++; if (vis) { shown++; any++; } }
+      });
+      g.hidden = !mine || (narrow && !any);
+      var more = g.querySelector('.pv-more'); if (more) more.hidden = narrow || f !== 'all' || !!showAll[kind];
     });
     var name = f === 'all' ? '' : K.cats.filter(function (c) { return c[0] === f; })[0][1] + ' ';
-    panel.querySelector('.pv-count').textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references, a few from each category.';
+    var countEl = panel.querySelector('.pv-count'), noneEl = panel.querySelector('.pv-none');
+    if (narrow) {
+      countEl.textContent = total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') + ' for ' + describe() + '.' : '';
+      var other = kind === 'web' ? 'app' : 'web', on = P.list.filter(function (d) { return d.kind === other && matches(d); }).length;
+      noneEl.hidden = !!total;
+      noneEl.textContent = total ? '' : 'No ' + name + K.one + ' references match ' + describe() + '.' + (on ? ' ' + on + ' ' + KINDS[other].one + ' reference' + (on === 1 ? ' does' : 's do') + ': switch to ' + KINDS[other].label + ' above.' : ' Try a different word, or clear the search to see everything.');
+    } else {
+      noneEl.hidden = true;
+      countEl.textContent = shown === total ? 'Showing ' + total + ' ' + name + K.one + ' reference' + (total === 1 ? '' : 's') : 'Showing ' + shown + ' of ' + total + ' ' + K.one + ' references, a few from each category.';
+    }
     var ab = panel.querySelector('.pv-all');
     if (flipEls) window.ArqFlip.play(flipEls, flipWas);
-    if (ab) { ab.hidden = f !== 'all'; ab.setAttribute('aria-pressed', String(!!showAll[kind])); ab.textContent = showAll[kind] ? 'Show fewer per category' : 'Show all ' + total + ' ' + K.one + ' references'; }
+    if (ab) { ab.hidden = narrow || f !== 'all'; ab.setAttribute('aria-pressed', String(!!showAll[kind])); ab.textContent = showAll[kind] ? 'Show fewer per category' : 'Show all ' + total + ' ' + K.one + ' references'; }
   }
+  /* Goal shortcuts and search narrow both catalogues at once; one control undoes them. */
+  var find = section.querySelector('[data-pv-find]'), qEl = find && find.querySelector('input[type="search"]'), resetEl = find && find.querySelector('[data-pv-reset]');
+  var goalBtns = find ? [].slice.call(find.querySelectorAll('[data-goal]')) : [];
+  function applyNarrow() {
+    stopPreview(); persist();
+    goalBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-goal') === state.goal)); });
+    if (resetEl) resetEl.hidden = !narrowed();
+    applyFilter('web'); applyFilter('app');
+    kindBtns.forEach(function (b) {
+      var k = b.getAttribute('data-kind'), all = P.list.filter(function (d) { return d.kind === k; }), n = all.filter(matches).length;
+      b.querySelector('span').textContent = narrowed() ? n + ' of ' + all.length + ' references' : all.length + ' references';
+    });
+  }
+  function clearNarrow(focus) { state.goal = ''; state.q = ''; if (qEl) qEl.value = ''; applyNarrow(); if (focus && qEl) qEl.focus(); }
+  goalBtns.forEach(function (b) { b.addEventListener('click', function () { var g = b.getAttribute('data-goal'); state.goal = state.goal === g ? '' : g; applyNarrow(); }); });
+  if (qEl) { qEl.value = state.q; qEl.addEventListener('input', function () { state.q = qEl.value.replace(/\s+/g, ' ').trim().slice(0, 60); applyNarrow(); }); }
+  if (resetEl) resetEl.addEventListener('click', function () { clearNarrow(true); });
   function setFilter(kind, f, user, focusTitle) {
     stopPreview();
     state.filter[kind] = f; persist(); applyFilter(kind);
@@ -172,6 +214,7 @@
       var c = cards[id]; if (!c) return null;
       if (c.d.kind !== state.kind) setKind(c.d.kind);
       if (c.card.hidden || c.card.closest('[hidden]')) setFilter(c.d.kind, c.d.cat);
+      if (c.card.hidden || c.card.closest('[hidden]')) clearNarrow();
       return c.btn;
     }
   };
@@ -180,6 +223,6 @@
 
   /* ---- Start ------------------------------------------------------------------------------ */
   build('web'); build('app');
-  setKind(state.kind); applyFilter('web'); applyFilter('app');
+  setKind(state.kind); applyNarrow();
   section.classList.add('is-ready');
 })();

@@ -936,12 +936,12 @@
           sentence: "I'd like to build the " + wf + ' workflow' + (cat ? ' (' + cat + ')' : '') + ' for my business.' };
       } else if (ref) {
         var url = safeUrl(params.get('refurl')), rc = tidy(params.get('category'), 50);
-        selection = { type: 'reference-' + type, label: 'Chosen reference', name: ref, url: url, category: rc, service: type === 'website' ? 'web' : '',
+        selection = { type: 'reference-' + type, label: 'Chosen reference', name: ref, url: url, category: rc, service: type === 'website' ? 'web' : 'webapp',
           text: ref + ' · ' + (type === 'app' ? 'App' : 'Website') + ' reference' + (rc ? ' · ' + rc : '') + (url ? ' · ' + url : ''),
           sentence: "I'd like " + an + ' with a similar experience to ' + ref + (url ? ' (' + url + ')' : '') + ', built with my own branding and content.' };
       } else if (old) {
         var oc = tidy(params.get('category'), 50);
-        selection = { type: 'design-' + type, label: 'Chosen design', name: old, url: '', category: oc, service: type === 'website' ? 'web' : '',
+        selection = { type: 'design-' + type, label: 'Chosen design', name: old, url: '', category: oc, service: type === 'website' ? 'web' : 'webapp',
           text: old + ' · ' + (type === 'app' ? 'App' : 'Website') + ' concept' + (oc ? ' · ' + oc : ''),
           sentence: "I'm interested in " + an + ' based on the ' + old + ' concept.' };
       }

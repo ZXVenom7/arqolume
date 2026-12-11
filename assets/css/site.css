@@ -179,6 +179,10 @@ body.menu-open { overflow: hidden; }
    on the wide artwork), so that point keeps its place however the stage is cropped. */
 .hero-stage { position: relative; z-index: 0; width: 100%; height: min(112vw, 46svh); min-height: 250px; overflow: hidden; container-type: size; }
 .hero-stage .stage-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 44%; }
+/* First frame: a tiny copy of the same artwork (assets/img/hero/emblem-first-frame-*.webp, embedded so it needs no request)
+   sits under the poster with the same crop, so the emblem is on screen before the full poster has decoded. */
+.hero-stage { background: #09090e url(data:image/webp;base64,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) 50% 44% / cover no-repeat; }
+@media (min-width: 768px) { .hero-stage { background-image: url(data:image/webp;base64,UklGRnwFAABXRUJQVlA4IHAFAAAwKQCdASrwAIcAPrFSo0ynJKeoKJOaMQAWCWdu3V4Lfok2pO0bw4vziH0j6R9RgNP1eoEgyJ2rq8bEpDLQeKZXmfdmUD+j7oNx30XGxX3D0g+nrT1pfCXM4lVxfh82+OaC4+RlqpPyhWtpCpEEIG6QPm7A0vTHqI9M4xPXyRAceReP4jnZ7ZqhbgL5R3I9Ic17zsHzeP5Zdf4oo5zHLm4dCNW2hMVBbpG4qDUDOefi7KXeuRw4byNKkjf35Ao0k5b3Il7urVLYrVgVynJCZGx1WZgQz7NMglUMVgF0aYS7dGjQbh0MfN01WzrjJBYQXucArytEeJu/h130OJwTF/kDQZslX3MPuIQiLhKnEDL/+oKYnyWWIetH4HFhttBtsmAinBu/8rtbf8xVXEXXoGvG5fI4tsHw/PGoDAPU3PzlTegynSzEE0zBefKtx8fU3UO04AD++QLtncND+3Ek27zr2pJEHmwKwwSrf5c/JDFriwjxchcq8D8y98h/Fzvpek/d7lUolKU1VtHOIOrd7553Q3qKiO3jbwZKQlk8u8i74+ZkAQRYAHYRVj3L6ddFZ/b3uA8zf2r6pACEqWPxy/Lsz66lvwEZtb/c+NJ9Q1JKPimqiPyzmppf+EfBF0MrDn0VA5naoDwlEnGPQDTF//nH6aGqByC7hAWf3KGcUW2hq460DHL2zsStEJ7YTj589542Fiu/OXKo4VkKmka+ui8VRX2wCj+hNgBo98HOuLEFPPYAUSybZshtuJqpAAEknh0fcq5IiLXbf3xdiVdsu5rfr8UeEpsIHvvTjmhOmwE1umXTlh2MyjGpRlJDcfDx+oks1dIAYxw6E7iOswn3bLEJTRQelWt9txVaIvvCupj9VRoSuhdrReh0Eczv+3FNF1UkCM1DN8ZJ9OPOKzHMwh72U1S8sMKiH9gIf0pRlacmxRfImyJy+N7v6D/v5SXyGeAhPJqPn81lV+yJVlzBTRyWPdSuJaBy3zlJW7geHJGDUQGMfcSYLBPihEwYToymio7IsHozqoMYJSb+tqyh+IErka808/1EcYJ1MV+IZ6GrFVDLFre/oBAR7B+7HfuyI9dcUrloOtHTbdtPONWfESscBBMEnvPshJ5XL8l3BryJpTEbIRq+SlXkv5DJtXKXhybbHlbkzDkEtVieY93RrwtxffBQY7tOL20WFFbJqPA988AHM5pUTdcqivnyY8D28gW7BiYXnuu8qekM3+q9vMorwWPXyl50WkvsmvLMQW1FHJh8rDuQ2EpODlZtvfHf5HTcDem+J+bKRRwMFi3Afo3LIrVMFDQdXNkbw7bHzET9JPvL4Cyyr2aiRszZ7lRl6L+svUpUoRa5O30hcrV7bRcOpvK5aKH1DBGbktrrOKatzYx3bR5gbOXKG440+uH0Q8wGyCn+sfKBcBBGeZ10Y+lDns3/ign+4TT6cYfBFwV4HjOl+XqaXVg8wvE6qBm6WB9fJtzg2rrWL6wd3KvvMseB+eMofHOWe8C/mmHVEUAhi27khG/uBanYhUmuZIjuRPVIZgBn6+CkUxh/vkBRuwI5n/nfy5mg5M37GaQz3TbaNFgiyYM3wV5GTOYuJzlAlJI9gL7+6/F+eOkGwnpzkwsHDw4UY+tvXw5PsCvYHfial1b5DxaX0uF85gA0PxxM7KhoeFcdpxZwJgUTLsQGIqFazp/1nKbLLz0UsLVzxF0Y++wJNwhc2CoEYX0yw2U23fEUvkSKhI//vKsqkkoe+kxGKEQDuIPPxkTbkckEYUjrA1ZLw2ztrzLVr0ohjCnFoBCZ25voySYG7QtLf6kDy15E+i6C8CeWtSQXIkz7TMmo5Q/LhZsHJao8kw9cLLGuAAA=); background-position: 74% 71%; } }
 .hero-stage .stage-empty { opacity: 0; }
 /* The live emblem's square frame, placed where the baked emblem stands in the artwork (portrait artwork here). */
 .hero-stage { --iw: max(100cqw, 80cqh); --ih: max(100cqh, 125cqw); --fw: calc(var(--iw) * 0.905);
@@ -507,7 +511,17 @@ html.motion-paused *, html.motion-paused *::before, html.motion-paused *::after 
 .sc-desc { margin-top: var(--s-3); color: var(--c-muted); max-width: 40rem; }
 .sc-try { color: var(--c-body); font-size: .95rem; padding-left: var(--s-4); border-left: 2px solid var(--c-violet); margin-bottom: var(--s-4); }
 .sc-try b { display: block; font: 600 var(--fs-label)/1.4 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-lav); }
-.sc-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.sc-full { font-size: .9rem; min-height: 44px; display: inline-flex; align-items: center; }
+html:not(.js) [data-sc="try"], html:not(.js) [data-sc-pick] { display: none; }
+/* Reset and Expand act on a running demo, so they appear once the visitor is inside it. */
+.sc-shell:not(.is-exploring):not(.is-expanded) .sc-bar [data-sc="reset"], .sc-shell:not(.is-exploring):not(.is-expanded) .sc-bar [data-sc="expand"] { display: none; }
+.work-feature { display: grid; gap: var(--s-3); padding: var(--s-5); margin-bottom: var(--s-7); border: 1px solid var(--c-line); border-left: 2px solid var(--c-violet); border-radius: var(--r-2); background: var(--c-surface); }
+.work-feature .label { margin: 0; }
+.work-feature-title { font: 600 1.25rem/1.3 var(--f-body); color: var(--c-heading, #f3f2f7); text-transform: none; letter-spacing: 0; }
+.work-feature p { color: var(--c-body); max-width: 68ch; }
+.work-feature-note { color: var(--c-muted); }
+@media (min-width: 1024px) { .work-feature { grid-template-columns: 1fr auto; align-items: center; column-gap: var(--s-7); } .work-feature > :not(.sc-actions) { grid-column: 1; } .work-feature .sc-actions { grid-column: 2; grid-row: 1 / span 3; } }
 .sc-nojs { display: none; color: var(--c-muted); }
 html:not(.js) .sc-tabs, html:not(.js) .sc-bar { display: none; }
 html:not(.js) .sc-nojs { display: block; }
@@ -859,6 +873,9 @@ html.js .ln-wait { opacity: 0; }
 
 .about-figure--study img { aspect-ratio: 4 / 3; }
 .decision { display: grid; gap: var(--s-4); padding: var(--s-5); border: 1px solid var(--c-line); border-left: 2px solid var(--c-violet); border-radius: var(--r-2); background: var(--c-surface); }
+.handover-figure { margin: 0; }
+.handover-figure img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-2); }
+.handover-figure figcaption { margin-top: var(--s-3); font-size: .8rem; color: var(--c-faint); }
 .decision-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .decision-kicker .label { margin: 0; }
 .decision h3 { font-family: var(--f-display); text-transform: uppercase; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.2rem); line-height: 1; color: var(--c-text); }

@@ -173,10 +173,10 @@
     var b = el('a', 'wf-open',
       '<span class="wf-poster"><img src="../assets/img/workflows/' + pad2(w.n) + '.svg" width="840" height="480" alt="" loading="lazy" decoding="async"></span>' +
       '<span class="wf-mini" data-mini></span>' +
-      '<span class="wf-meta"><span class="wf-num">' + pad2(w.n) + ' <i>' + esc(CAT[w.cat]) + '</i></span><b class="wf-name">' + esc(w.name) + '</b><span class="wf-sub">' + esc(w.sub) + '</span>' +
+      '<span class="wf-meta"><span class="wf-num">' + pad2(w.n) + ' <i>' + esc(CAT[w.cat]) + '</i></span><b class="wf-task">' + esc(w.task) + '</b><span class="wf-sub"><i>Workflow design</i> <span class="wf-name">' + esc(w.name) + '</span></span>' +
       '<span class="wf-io"><span><i>Starts with</i>' + esc(w.trigger) + '</span><span><i>Ends with</i>' + esc(w.outcome) + '</span></span></span>');
     b.href = '#workflow=' + w.slug;
-    b.setAttribute('aria-label', 'Workflow ' + w.n + ': ' + w.name + '. ' + w.sub + '. ' + CAT[w.cat] + '. Open details');
+    b.setAttribute('aria-label', 'Workflow ' + w.n + ': ' + w.task + '. Design name: ' + w.name + '. ' + CAT[w.cat] + '. Open details');
     b.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); open(w.slug, { push: true }); });
     card.appendChild(b); grid.appendChild(card);
     var c = cards[w.slug] = { card: card, btn: b, host: b.querySelector('[data-mini]'), poster: b.querySelector('.wf-poster'), ctl: null, art: null, w: w, seen: false,
@@ -338,7 +338,9 @@
     var w = cur, list = visible(), i = list.indexOf(w);
     if (i === -1) { list = D.list; i = list.indexOf(w); }
     T('num').textContent = pad2(w.n) + ' / ' + D.list.length; T('cat').textContent = CAT[w.cat];
-    T('name').textContent = w.name; T('sub').textContent = w.sub; T('desc').textContent = w.desc;
+    T('task').textContent = w.task; T('name').textContent = w.name; T('sub').textContent = w.sub; T('desc').textContent = w.desc;
+    T('human').textContent = w.human.length ? 'Yes. A person steps in at: ' + w.human.join(', ') + '.' : 'None in this design. We add an approval step wherever your process needs a person to decide.';
+    T('benefit').textContent = w.benefit;
     T('problem').textContent = w.problem; T('trigger').textContent = w.trigger; T('outcome').textContent = w.outcome;
     T('tools').textContent = w.tools.length ? w.tools.join(' · ') : 'Not fixed by this design. We choose the platforms with you, around the tools you already use.';
     T('pos').textContent = (i + 1) + ' of ' + list.length;

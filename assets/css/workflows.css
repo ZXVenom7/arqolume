@@ -28,8 +28,13 @@
 .wf-meta { display: grid; gap: 6px; align-content: start; padding: var(--s-4) var(--s-4) var(--s-5); }
 .wf-num { font: 600 .72rem var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--c-lav); }
 .wf-num i { font-style: normal; color: var(--c-faint); margin-left: 8px; }
-.wf-name { font: 600 1.55rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .01em; color: var(--c-text); }
-.wf-sub { font-size: .92rem; color: var(--c-body); }
+.wf-task { font: 600 1.2rem/1.25 var(--f-body); color: var(--c-text); }
+.wf-sub { font-size: .85rem; color: var(--c-muted); }
+.wf-sub i { font-style: normal; }
+.wf-sub .wf-name { font: 600 1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--c-body); }
+.wf-feature-name { font: 600 1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
+.wf-detail .sc-title { text-transform: none; font: 600 clamp(1.8rem, 4vw, 3rem)/1.1 var(--f-body); letter-spacing: -.01em; }
+.wf-subline b { font: 600 1.1rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
 .wf-io { display: grid; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--c-line); font-size: .82rem; color: var(--c-muted); }
 .wf-io i { display: block; font: 600 .66rem var(--f-body); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-faint); margin-bottom: 2px; }
 
@@ -93,7 +98,8 @@ html.motion-paused .wf-edge.is-run, html.motion-paused .wf-dot.is-run, html.moti
 .wf-steps .is-now .wf-step { color: var(--c-text); background: rgba(121, 92, 255, .14); border-color: rgba(199, 174, 255, .5); }
 .wf-steps .is-now .wf-step i { background: var(--c-lav); border-color: var(--c-lav); color: #09090e; }
 .wf-spec { display: grid; gap: var(--s-5); margin: var(--s-7) 0 0; }
-@media (min-width: 900px) { .wf-spec { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 700px) { .wf-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .wf-spec { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); } }
 .wf-spec div { padding-top: var(--s-4); border-top: 1px solid var(--c-line-strong); }
 .wf-spec dt { font: 600 var(--fs-label)/1.3 var(--f-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-lav); margin-bottom: 8px; }
 .wf-spec dd { margin: 0; color: var(--c-body); }

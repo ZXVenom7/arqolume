@@ -380,5 +380,53 @@
       g: { n: [['c1', 'Email', 'c', 0, -1], ['c2', 'Chat', 'c', 0, 0], ['c3', 'Messaging|app', 'c', 0, 1], ['det', 'Detect|language', 'a', 1, 0], ['t1', 'Translate for|the team', 'x', 2, 0], ['an', 'Draft|answer', 'a', 3, 0], ['t2', 'Translate|back', 'x', 4, 0], ['out', 'Reply in their|language', 'o', 5, 0]],
         f: [['c1>det', 'c2>det', 'c3>det'], ['det>t1'], ['t1>an'], ['an>t2'], ['t2>out']] } }
   ];
+  /* The task each design does for a business, in plain words, and the benefit to expect from it. These lead on the
+     page; the design's own name stays as its second line. Benefits describe what changes, without figures. */
+  var LEAD = {
+    'signal-concierge': ["Get small admin jobs done from one message", "Calendar, email and task jobs are handled from one chat instead of three apps."],
+    'answer-beacon': ["Try a first AI agent on a small, safe job", "A contained first agent your team can understand before giving it more to do."],
+    'archive-prism': ["Answer employee questions using company documents", "Repeated policy questions get a sourced answer without reaching HR or operations."],
+    'trend-loom': ["Draft Instagram carousels from rising topics", "Daily trend research stops being a manual job; a draft is ready to review."],
+    'cutting-room': ["Post one video in three platform formats", "One idea is exported and uploaded once, not three times by hand."],
+    'vector-vault': ["Find answers in documents even when the wording differs", "A question finds the right passage even when it uses different words from the document."],
+    'service-switchboard': ["Answer routine phone calls and pass the rest to staff", "Routine calls are answered at once, and staff take only the calls that need them."],
+    'table-extractor': ["Turn web pages into a clean data table", "Prices, listings or contacts arrive as a table without copying by hand."],
+    'support-relay': ["Reply on WhatsApp at once and hand off when a person is needed", "Customers get a first reply immediately, and a person takes over the conversations that need one."],
+    'notebook-finder': ["Answer questions from your Notion workspace", "The right Notion page is found by asking, not by searching page by page."],
+    'business-inbox': ["Answer WhatsApp questions from your written policies", "Delivery, returns and pricing answers follow the written policy, not memory."],
+    'spoken-atlas': ["Answer spoken questions that need several facts joined together", "Questions that depend on linked facts get one joined-up answer."],
+    'garage-studio': ["Turn workshop photos into social posts for approval", "Everyday jobs become posts, with the owner approving each one before it goes out."],
+    'mail-steward': ["Sort the inbox and draft the replies", "Each message arrives sorted by what it needs, and routine replies are already drafted."],
+    'manual-lookup': ["Answer WhatsApp support questions from your manual", "Customers get the manual’s answer in the chat they already use."],
+    'month-close': ["Assemble the monthly financial report automatically", "The month-end report is assembled the same way each month, without the copy-and-paste."],
+    'reply-desk': ["Summarise long emails and draft a reply for your approval", "The question in a long thread is surfaced with a draft reply, and nothing is sent without your approval."],
+    'document-mill': ["Keep documents ready for AI search", "The search index is refreshed when documents change, so answers stay current."],
+    'invoice-reader': ["Capture invoice details from emailed attachments", "Invoice details reach the accounts when the email arrives, with unclear fields flagged for a person."],
+    'sales-exchange': ["Run one sales conversation across every channel", "A prospect is recognised as the same person on every channel."],
+    'morning-edition': ["Get a daily news digest for your field", "One digest replaces the morning round of industry sites."],
+    'tool-carousel': ["Handle requests that need more than one tool", "Requests that change shape are still handled, because the agent picks its tools step by step."],
+    'search-editorial': ["Plan and draft blog articles for search", "Articles start from research and structure, so writing is the step that is left."],
+    'pipeline-dock': ["File sales conversations straight into the CRM", "Qualified leads are recorded in the CRM as they happen, and the rep is notified."],
+    'meal-journal': ["Keep a nutrition log by chatting on Telegram", "Meals are logged by sending a message, not by filling in a form."],
+    'audio-press': ["Republish YouTube videos as podcast episodes", "Existing video reaches listeners without a separate production step."],
+    'prospect-lens': ["Enrich new leads with public company data", "Reps open each lead with the company background already attached."],
+    'property-desk': ["Keep listing enquiries from getting lost", "Enquiries from the portal, the phone and the diary are handled in one place."],
+    'voice-archive': ["Understand WhatsApp voice notes", "Customers who send voice notes are answered like anyone else."],
+    'product-observatory': ["Turn product research into a search brief", "Product pages start from what buyers search for."],
+    'priority-scale': ["Score leads and draft an email for the best ones", "The strongest leads are contacted first, with a draft ready."],
+    'receipt-scanner': ["Read and check scanned invoices", "Paper and photographed invoices become searchable records, with doubtful ones sent for review."],
+    'account-prism': ["Fill in sparse Salesforce leads", "Routing rules have the fields they need, because thin lead records are completed."],
+    'call-notebook': ["Prepare sales calls from past Gong recordings", "Reps go into a follow-up call with the last one summarised."],
+    'approval-gate': ["Approve every sales email before it is sent", "The agent does the drafting, and a person decides what leaves."],
+    'delegation-orrery': ["Coordinate specialist agents on one request", "Each part of a request goes to the agent suited to it, with one coordinator keeping track."],
+    'booking-dial': ["Book appointments by phone without interrupting staff", "Booking calls are answered while the team keeps working."],
+    'semantic-shelf': ["Search documents on your existing Supabase database", "Document search runs on the database the team already has."],
+    'contact-refinery': ["Complete and refresh HubSpot contacts", "Contact records are filled in for segmentation, and the owner is alerted."],
+    'language-bridge': ["Support customers in their own language", "Customers are answered in the language they wrote in, on each channel."]
+  };
+  W.forEach(function (w) {
+    var l = LEAD[w.slug]; w.task = l ? l[0] : w.sub; w.benefit = l ? l[1] : '';
+    w.human = w.g.n.filter(function (x) { return x[2] === 'h'; }).map(function (x) { return x[1].replace('|', ' '); });   // the people in the diagram
+  });
   window.ArqWorkflows = { cats: CATS, list: W };
 })();
