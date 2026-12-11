@@ -1106,3 +1106,4 @@ html.motion-paused .nav-ink { transition: none; }
 .hero-wake:disabled { opacity: .8; cursor: progress; }
 
 .footer-close--sig { padding-block: clamp(3rem, 2rem + 4vw, 6rem); }
+.paths-note { margin-top: var(--s-4); font-size: .8rem; color: var(--c-faint); }
