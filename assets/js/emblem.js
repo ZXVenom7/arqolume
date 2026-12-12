@@ -770,7 +770,7 @@
     io.observe(container);
     if (anchor && 'ResizeObserver' in window) new ResizeObserver(function () { resize(); request(); }).observe(anchor);
     function onVis() { visible = !document.hidden; if (visible) { last = 0; request(); } }
-    function onResize() { resize(); request(); }
+    function onResize() { resize(); last = 0; request(); }   // a resize (a phone's address bar too) restarts the slow-frame grace
     function onCtxLost(e) { e.preventDefault(); lost = true; if (options.onLost) options.onLost(); }
     function onCtxBack() { lost = false; last = 0; firstFrame = true; request(); }
     canvas.addEventListener('webglcontextlost', onCtxLost);

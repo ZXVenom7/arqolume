@@ -694,6 +694,8 @@
   function setLive(on) {
     if (!hero) return;
     hero.classList.toggle('is-live', !!on);
+    // Once the mesh is live, the optional "Turn it in 3D" control has done its job, wherever the visitor is now.
+    if (on && stage) { var wk = $('.hero-wake', stage), st = $('.hero-wake-status', stage); if (wk) { wk.remove(); if (st) st.textContent = 'The 3D emblem is ready. Drag it, or use the arrow keys, to turn it.'; } }
     // The grab area and its hint exist only while the real mesh is on screen; the poster is not a control.
     if (grab) grab.hidden = !on;
     if (hint) hint.hidden = !on;
@@ -794,8 +796,11 @@
       startEmblem(true);
       var tries = 0, t = setInterval(function () {
         var on = hero.classList.contains('is-live');
-        if (on || ++tries > 60) {                         // at most 15 s
+        // Gives up after 15 s only if nothing is building; a scene waiting for the hero to come back on screen is not
+        // a failure (setLive removes the control when it goes live).
+        if (on || ++tries > 60) {
           clearInterval(t);
+          if (!on && heroCtl) return;
           if (on) {
             // Focus follows only if the visitor is still on this control (not, say, typing in the enquiry form).
             var still = doc.activeElement === b || doc.activeElement === doc.body;
