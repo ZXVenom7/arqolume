@@ -1101,7 +1101,7 @@ html.motion-paused .nav-ink { transition: none; }
   border: 1px solid rgba(199,174,255,.45); border-radius: var(--r-pill); background: rgba(9,9,14,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   color: var(--c-text); font: 600 .86rem var(--f-body); letter-spacing: .02em; cursor: pointer; }
 .hero-wake svg { width: 20px; height: 20px; color: var(--c-lav); }
-.hero-wake:disabled { opacity: .8; cursor: progress; }
+.hero-wake[aria-disabled="true"] { opacity: .8; cursor: progress; }
 @media (prefers-reduced-motion: no-preference) { .hero-wake { animation: hero-wake-in .6s var(--ease-out) both; } }
 @keyframes hero-wake-in { from { opacity: 0; } to { opacity: 1; } }
 

@@ -684,9 +684,9 @@
         };
         w.postMessage(1);
         return;
-      } catch (e) { /* no worker from a blob: check here */ }
+      } catch (e) { try { URL.revokeObjectURL(url); } catch (x) {} /* no worker from a blob: check here */ }
     }
-    finish(tierHere());
+    setTimeout(function () { finish(tierHere()); }, 0);   // after the current script, not while the page is evaluating it
   }
   var hero = art && art.closest('.hero'), stage = hero && hero.querySelector('.hero-stage');
   var liveQ = window.matchMedia('(min-width: 768px)'), heroCtl = null, heroLost = false, backdrop = null, heroLosses = 0, heroForced = false;
@@ -718,9 +718,10 @@
     // The poster stays without WebGL. On low-power or metered devices and where WebGL would be software-rendered
     // (tier 3) it stays too, with the option to turn it in 3D. With reduced motion the mesh is still there to
     // turn by hand; it just never moves by itself.
-    if (!art || !stage || heroCtl || !webglAvailable()) return;
+    if (!art || !stage || heroCtl) return;
     if (!(window.CSS && CSS.supports && CSS.supports('width', '1cqw'))) return;     // the live frame is placed with container units
-    if (!forced && lowPower()) { offerEmblem(); return; }
+    if (forced && !webglAvailable()) return;
+    if (!forced && lowPower()) return whenTier(function (t) { if (t !== 'none') offerEmblem(); });
     if (!forced && tierCache !== 'gpu') return whenTier(function (t) { if (t === 'gpu') startEmblem(); else if (t === 'software') offerEmblem(); });
     heroForced = !!forced;
     var src = art.getAttribute('data-three'), emb = art.getAttribute('data-emblem');
@@ -768,7 +769,9 @@
   function toStatic() {
     try { sessionStorage.setItem('arq-3d-static', '1'); } catch (e) {}
     tierCache = 'software';
-    var ctl = heroCtl; heroCtl = null; art.__ctl = null; setLive(false);
+    var ctl = heroCtl; heroCtl = null; art.__ctl = null;
+    try { if (ctl) ctl.enable(false); } catch (e) {}      // no more frames, even if the pointer or scroll asks
+    setLive(false);
     setTimeout(function () {
       try { if (ctl) ctl.destroy(); } catch (e) {}
       var cv = art.querySelector('canvas'); if (cv) cv.remove();
@@ -781,14 +784,24 @@
     var b = doc.createElement('button');
     b.type = 'button'; b.className = 'hero-wake';
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.2" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17.4 6.4l2.9 2.3-3.5 1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Turn it in 3D</span>';
+    var say = $('.hero-wake-status', stage);
+    if (!say) { say = doc.createElement('span'); say.className = 'hero-wake-status visually-hidden'; say.setAttribute('role', 'status'); stage.appendChild(say); }
     b.addEventListener('click', function () {
-      b.disabled = true; b.querySelector('span').textContent = 'Loading 3D…';
+      if (b.getAttribute('aria-disabled') === 'true') return;
+      // aria-disabled, not disabled: a disabled button would drop keyboard focus to the page
+      b.setAttribute('aria-disabled', 'true'); b.querySelector('span').textContent = 'Loading 3D…';
+      say.textContent = 'Loading the 3D emblem.';
       startEmblem(true);
       var tries = 0, t = setInterval(function () {
-        if (hero.classList.contains('is-live') || (!heroCtl && ++tries > 60)) {
+        var on = hero.classList.contains('is-live');
+        if (on || ++tries > 60) {                         // at most 15 s
           clearInterval(t);
-          if (hero.classList.contains('is-live')) { b.remove(); if (grab && !grab.hidden) grab.focus({ preventScroll: true }); }
-          else { b.disabled = false; b.querySelector('span').textContent = 'Turn it in 3D'; }
+          if (on) {
+            // Focus follows only if the visitor is still on this control (not, say, typing in the enquiry form).
+            var still = doc.activeElement === b || doc.activeElement === doc.body;
+            b.remove(); say.textContent = 'The 3D emblem is ready. Drag it, or use the arrow keys, to turn it.';
+            if (still && grab && !grab.hidden) grab.focus({ preventScroll: true });
+          } else { b.removeAttribute('aria-disabled'); b.querySelector('span').textContent = 'Turn it in 3D'; say.textContent = 'The 3D emblem could not be loaded. The picture stays.'; }
         }
       }, 250);
     });
@@ -797,12 +810,18 @@
   // Crossing 768px swaps the artwork (portrait or landscape) under the same live emblem.
   function onLiveQ() { if (backdrop) backdrop(); if (heroCtl) heroCtl.wake(); }
   if (liveQ.addEventListener) liveQ.addEventListener('change', onLiveQ);
+  var scriptWait;                         // src -> callbacks while loading, true once run (never fetched or run twice)
   function loadScript(src, cb) {
     if (!src) return;
+    scriptWait = scriptWait || {};
+    var w = scriptWait[src];
+    if (w === true) { if (cb) cb(); return; }
+    if (w) { if (cb) w.push(cb); return; }
+    scriptWait[src] = cb ? [cb] : [];
     var s = doc.createElement('script');
     s.src = src; s.async = true;
-    s.onload = cb;
-    s.onerror = function () { /* poster stays */ };
+    s.onload = function () { var l = scriptWait[src]; scriptWait[src] = true; l.forEach(function (f) { f(); }); };
+    s.onerror = function () { delete scriptWait[src]; /* poster stays */ };
     doc.head.appendChild(s);
   }
   if (art) {

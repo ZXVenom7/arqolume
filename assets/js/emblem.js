@@ -561,7 +561,7 @@
     var isPaused = options.isPaused || function () { return false; };
     var raf = 0, last = 0, clock = 0, visible = !document.hidden, onscreen = true, lost = false, firstFrame = true;
     var gated = !!ready;   // staged: no frame until every material is compiled (the poster stays meanwhile)
-    var slow = 0, ratio = renderer.getPixelRatio();
+    var slow = 0, slowSum = 0, calmUntil = 0, dead = false, ratio = renderer.getPixelRatio();
     var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, scr = { v: 0, tv: 0 };
     var orbit = !!options.orbit, enabled = true, orb = { yaw: 0, pitch: 0, v: 0, drag: false, touched: false, lx: 0, ly: 0, lt: 0 };
     var FRAME_MS = coarse ? 1000 / 30 : 1000 / 60;   // the sweep is slow; touch devices render at 30 fps
@@ -690,21 +690,26 @@
     function animating() { return !reduced && !isPaused(); }
     function frameTick(now) {
       raf = 0;
-      if (lost || !visible || !onscreen || !enabled) return;
+      if (dead || lost || !visible || !onscreen || !enabled) return;
       // Touch devices idle at 30 fps; while the visitor has the emblem (or it is turning) every frame is drawn.
       var hot = inter && (act.drag || act.spin || act.back || act.v !== 0 || act.orbP >= 0 || act.lightP >= 0);
       if (last && now - last < (hot ? 1000 / 60 : FRAME_MS) - 2) { request(); return; }
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       // A struggling GPU gets fewer pixels rather than a stuttering page.
-      // At the lowest step, frames that still run slow are reported once (options.onSlow): the page shows the poster.
-      if (last && now - last > 48) {
-        if (++slow > 24) {
-          slow = 0;
-          if (ratio > 0.75) { ratio = Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
+      // Frames over 48 ms count as slow; good frames cancel them out, and the first half second after any restart
+      // (first frame, tab shown again, resize) is not judged. Twelve net slow frames lower the pixel ratio a step;
+      // frames under 15 fps on average go straight to the lowest step. Still slow there, it is reported once
+      // (options.onSlow) and the page shows the poster: about 2 s of slow frames on a very weak device.
+      if (!last) calmUntil = now + 500;
+      else if (now > calmUntil && now - last > 48) {
+        slowSum += now - last;
+        if (++slow > 12) {
+          var avg = slowSum / slow; slow = 0; slowSum = 0;
+          if (ratio > 0.75) { ratio = avg > 66 ? 0.75 : Math.max(0.75, ratio - 0.25); renderer.setPixelRatio(ratio); resize(); }
           else if (options.onSlow) { var onSlow = options.onSlow; options.onSlow = null; onSlow(); return; }
         }
       }
-      else if (slow > 0) slow--;
+      else if (slow > 0) { slowSum -= slowSum / slow; slow--; }
       last = now;
       var p = restPose();
       if (animating()) {
@@ -743,7 +748,7 @@
         Math.abs(ptr.tx - ptr.x) < 0.0015 && Math.abs(ptr.ty - ptr.y) < 0.0015 && Math.abs(scr.tv - scr.v) < 0.0015 && !orb.drag && orb.v === 0 && !(inter && busy());
       if (!settled) request(); else last = 0;
     }
-    function request() { if (!raf && !lost && !gated) raf = requestAnimationFrame(frameTick); }
+    function request() { if (!raf && !lost && !gated && !dead) raf = requestAnimationFrame(frameTick); }
     function clampUnit(v) { return v < -1 ? -1 : v > 1 ? 1 : v; }
     function onPointer(e) {
       if (isPaused() || (inter && act.drag && act.moved)) return;
@@ -766,8 +771,10 @@
     if (anchor && 'ResizeObserver' in window) new ResizeObserver(function () { resize(); request(); }).observe(anchor);
     function onVis() { visible = !document.hidden; if (visible) { last = 0; request(); } }
     function onResize() { resize(); request(); }
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (options.onLost) options.onLost(); });
-    canvas.addEventListener('webglcontextrestored', function () { lost = false; last = 0; firstFrame = true; request(); });
+    function onCtxLost(e) { e.preventDefault(); lost = true; if (options.onLost) options.onLost(); }
+    function onCtxBack() { lost = false; last = 0; firstFrame = true; request(); }
+    canvas.addEventListener('webglcontextlost', onCtxLost);
+    canvas.addEventListener('webglcontextrestored', onCtxBack);
 
     if (finePointer && !reduced && !orbit) {
       window.addEventListener('pointermove', onPointer, { passive: true });
@@ -859,7 +866,7 @@
 
 
     if (gated) {
-      // One material per task, in this scene with its real lights, so each program is ready before the first
+      // One material per task (the three main materials), in this scene with its real lights, so their programs are ready before the first
       // frame needs it; the textures are uploaded in a task of their own. Then frames start as before.
       var units = [[left.children[0], [face]], [left.children[0], [wall]], [dot, dotMat]], u = 0;
       // three.js r147 reads each program's uniforms as soon as it is linked, which waits for that shader to compile
@@ -901,6 +908,12 @@
           tris: renderer.info.render.triangles, calls: renderer.info.render.calls, frames: renderer.info.render.frame };
       },
       destroy: function () {
+        // Nothing may draw or answer after this: the frame loop stops, the canvas's context events are let go and
+        // the GPU context itself is released (not left for the browser to collect).
+        dead = true; gated = true;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        canvas.removeEventListener('webglcontextlost', onCtxLost);
+        canvas.removeEventListener('webglcontextrestored', onCtxBack);
         listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
         scene.traverse(function (o) {
           if (o.geometry) o.geometry.dispose();
@@ -913,6 +926,7 @@
         window.removeEventListener('resize', onResize);
         document.removeEventListener('visibilitychange', onVis);
         renderer.dispose();
+        try { renderer.forceContextLoss(); } catch (e) {}
       }
     };
   }
