@@ -538,9 +538,17 @@
         if (status) status.textContent = 'The 3D view could not be loaded. Showing the ' + btns[shown].textContent + ' view.';
       });
     }
-    // Only the API is checked here: creating a context now would start the GPU connection (about half a second
-    // of main-thread time) during page load. A browser that has the API but cannot draw gets the fallback above.
-    if (window.WebGLRenderingContext && $('[data-emblem][data-three]')) {
+    // Offered once the rendering check (whenTier, below) has run: creating a context here would start the GPU
+    // connection, about half a second of main-thread time, during page load. The option joins the end of the row.
+    function bindView(b, i) {
+      b.addEventListener('click', function () { choose(b.getAttribute('data-view')); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault(); order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length].focus();
+      });
+    }
+    function addLive() {
+      if (liveHost) return;
       liveHost = doc.createElement('div'); liveHost.className = 'sv-live'; liveHost.tabIndex = -1;
       liveHost.setAttribute('role', 'group'); liveHost.setAttribute('aria-roledescription', '3D model'); liveHost.setAttribute('aria-hidden', 'true');
       liveHost.setAttribute('aria-label', 'ARQOLUME emblem, a live 3D model. Drag to rotate it, or use the arrow keys. Home resets the view.');
@@ -554,16 +562,11 @@
         e.preventDefault();
       });
       var lb = doc.createElement('button'); lb.type = 'button'; lb.setAttribute('data-view', 'live'); lb.setAttribute('aria-pressed', 'false'); lb.textContent = 'Live 3D';
-      sw.insertBefore(lb, status || null); btns.live = lb; order.push(lb);
+      sw.insertBefore(lb, status || null); btns.live = lb; order.push(lb); bindView(lb, order.length - 1);
       sw.setAttribute('aria-label', 'Study view');
     }
-    order.forEach(function (b, i) {
-      b.addEventListener('click', function () { choose(b.getAttribute('data-view')); });
-      b.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        e.preventDefault(); order[(i + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length].focus();
-      });
-    });
+    order.forEach(bindView);
+    if (window.WebGLRenderingContext && $('[data-emblem][data-three]')) whenTier(function (t) { if (t !== 'none') addLive(); });
     // Default view first, as the services section nears the screen; the other view after it.
     function warm() { var next = function () { load('assembled').catch(function () {}); }; load('exploded').then(next, next); }
     var sec = doc.getElementById('services');
@@ -627,7 +630,7 @@
 
   /* Hero: poster first, then the live emblem without blocking interaction ------------- */
   var art = $('.hero-art[data-emblem]');
-  var glOk, tierCache, tierWait = null;      // no initial values: webglAvailable() may run before this line does
+  var glOk, tierCache, tierWait;      // no initial values: the studio viewer above asks before this line has run
   function releaseGl(gl) { var x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
   function webglAvailable() {
     if (glOk != null) return glOk;
@@ -646,10 +649,10 @@
      The check runs in a worker on an OffscreenCanvas: the first WebGL context of a page starts the browser's GPU
      connection, about half a second of work that would otherwise block the page. Started there, it also leaves the
      connection ready, so the live emblem's own context is quick. Without worker WebGL it runs here instead. */
-  var PROBE = "onmessage=function(){var c=new OffscreenCanvas(1,1),o={failIfMajorPerformanceCaveat:true},g=null,a=null;" +
+  function probeSource() { return "onmessage=function(){var c=new OffscreenCanvas(1,1),o={failIfMajorPerformanceCaveat:true},g=null,a=null;" +
     "try{g=c.getContext('webgl2',o)||c.getContext('webgl',o)}catch(e){}" +
     "try{a=g||new OffscreenCanvas(1,1).getContext('webgl2')||new OffscreenCanvas(1,1).getContext('webgl')}catch(e){}" +
-    "[g,a].forEach(function(x){var l=x&&x.getExtension('WEBGL_lose_context');if(l)l.loseContext()});postMessage({gpu:!!g,any:!!a})}";
+    "[g,a].forEach(function(x){var l=x&&x.getExtension('WEBGL_lose_context');if(l)l.loseContext()});postMessage({gpu:!!g,any:!!a})}"; }
   function tierHere() {
     if (!webglAvailable()) return 'none';
     var gl = null;
@@ -666,7 +669,7 @@
     try { if (sessionStorage.getItem('arq-3d-static') === '1') return finish('software'); } catch (e) {}
     if (window.Worker && window.OffscreenCanvas && window.Blob && window.URL) {
       try {
-        var url = URL.createObjectURL(new Blob([PROBE], { type: 'text/javascript' })), w = new Worker(url), settled = false;
+        var url = URL.createObjectURL(new Blob([probeSource()], { type: 'text/javascript' })), w = new Worker(url), settled = false;
         var here = function () { if (settled) return; settled = true; w.terminate(); URL.revokeObjectURL(url); finish(tierHere()); };
         var timer = setTimeout(here, 4000);
         w.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); clearTimeout(timer); here(); };
@@ -675,7 +678,9 @@
           // A worker without WebGL (older Safari) says nothing about the page itself: check here then.
           if (!e.data || !e.data.any) return here();
           settled = true; w.terminate(); URL.revokeObjectURL(url);
-          glOk = true; finish(e.data.gpu ? 'gpu' : 'software');
+          // The page itself must be able to draw too (a page can be refused WebGL that its workers have). With the
+          // GPU connection already open this check takes a few milliseconds; its context is released at once.
+          glOk = null; finish(!webglAvailable() ? 'none' : e.data.gpu ? 'gpu' : 'software');
         };
         w.postMessage(1);
         return;
